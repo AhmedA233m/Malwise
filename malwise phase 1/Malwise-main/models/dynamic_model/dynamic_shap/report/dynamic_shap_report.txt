@@ -1,0 +1,38 @@
+=====================================================
+DYNAMIC SHAP EXPLAINABILITY REPORT
+=====================================================
+
+Processed dataset shape: (1230, 62)
+Model type: RandomForestClassifier
+Filter to behavior logs only: True
+
+---------- TOP 20 GLOBAL FEATURES ----------
+cat_notification: 0.045429
+total_recursive_files: 0.038939
+total_recursive_files_log1p: 0.037907
+count__no_ext__log1p: 0.030560
+cat_process: 0.028515
+count__no_ext_: 0.026122
+count_.json: 0.025486
+count_.json_log1p: 0.024527
+cat_device_ratio: 0.023367
+has_file_files_json: 0.022932
+cat_filesystem: 0.011638
+bson_file_count_parsed_log1p: 0.010571
+cat_synchronization_ratio: 0.010227
+count_.bson: 0.010149
+bson_file_count_parsed: 0.009966
+cat_hooking_ratio: 0.009871
+total_bson_docs_log1p: 0.008719
+cat_filesystem_ratio: 0.008617
+files_file_count: 0.008183
+total_bson_docs: 0.008113
+
+---------- LOCAL EXPLANATION FILES ----------
+Malware explanation: /media/cape/01DCC0B4D6866350/Users/Hp/Desktop/University/Malwise-FYP/Malwise/logs/dynamic_shap/dynamic_sample_explanation_malware.json
+Benign explanation: /media/cape/01DCC0B4D6866350/Users/Hp/Desktop/University/Malwise-FYP/Malwise/logs/dynamic_shap/dynamic_sample_explanation_benign.json
+
+---------- PLOT FILES ----------
+Summary plot: /media/cape/01DCC0B4D6866350/Users/Hp/Desktop/University/Malwise-FYP/Malwise/logs/dynamic_shap/dynamic_shap_summary.png
+Bar plot: /media/cape/01DCC0B4D6866350/Users/Hp/Desktop/University/Malwise-FYP/Malwise/logs/dynamic_shap/dynamic_shap_bar.png
+Importance CSV: /media/cape/01DCC0B4D6866350/Users/Hp/Desktop/University/Malwise-FYP/Malwise/logs/dynamic_shap/dynamic_shap_importance.csv
