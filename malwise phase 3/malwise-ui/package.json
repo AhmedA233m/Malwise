@@ -1,0 +1,22 @@
+{
+  "name": "malwise",
+  "version": "1.0.0",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "react-start": "cd ui && npm start",
+    "electron-start": "wait-on http://localhost:3000 && electron .",
+    "dev": "concurrently \"npm run react-start\" \"npm run electron-start\""
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.5.0",
+    "concurrently": "^8.0.0",
+    "electron": "^30.0.0",
+    "postcss": "^8.5.10",
+    "tailwindcss": "^4.2.2",
+    "wait-on": "^7.0.0"
+  },
+  "dependencies": {
+    "react-router-dom": "^7.14.1"
+  }
+}

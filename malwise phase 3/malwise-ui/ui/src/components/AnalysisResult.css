@@ -1,0 +1,261 @@
+/* AnalysisResult Neon Cybersecurity Theme */
+
+.analysis-result {
+  margin-top: 24px;
+  padding: 24px;
+  background: linear-gradient(135deg, rgba(15, 15, 30, 0.8), rgba(22, 33, 62, 0.8));
+  border-radius: 12px;
+  border: 2px solid transparent;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  animation: slideUp 0.5s ease-out;
+}
+
+.analysis-result.malware {
+  border-color: #ff0055;
+  box-shadow: 0 0 20px rgba(255, 0, 85, 0.3), inset 0 0 20px rgba(255, 0, 85, 0.05);
+}
+
+.analysis-result.benign {
+  border-color: #0eff00;
+  box-shadow: 0 0 20px rgba(14, 255, 0, 0.3), inset 0 0 20px rgba(14, 255, 0, 0.05);
+}
+
+.result-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.result-icon {
+  font-size: 36px;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 2px solid;
+  animation: pulse-icon 1.5s ease-in-out infinite;
+}
+
+.analysis-result.malware .result-icon {
+  border-color: #ff0055;
+  color: #ff0055;
+  background: rgba(255, 0, 85, 0.1);
+}
+
+.analysis-result.benign .result-icon {
+  border-color: #0eff00;
+  color: #0eff00;
+  background: rgba(14, 255, 0, 0.1);
+}
+
+.result-title h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: #e0e0e0;
+  letter-spacing: 0.03em;
+}
+
+.analysis-result.malware .result-title h2 {
+  color: #ff0055;
+}
+
+.analysis-result.benign .result-title h2 {
+  color: #0eff00;
+}
+
+.result-subtitle {
+  margin: 4px 0 0 0;
+  font-size: 13px;
+  color: #a0a0a0;
+  font-family: 'Courier New', monospace;
+  word-break: break-all;
+}
+
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.result-card {
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  transition: all 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.result-card:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.result-card.risk.high {
+  border-color: #ff0055;
+  background: rgba(255, 0, 85, 0.08);
+}
+
+.result-card.risk.medium {
+  border-color: #ff8800;
+  background: rgba(255, 136, 0, 0.08);
+}
+
+.result-card.risk.low {
+  border-color: #0eff00;
+  background: rgba(14, 255, 0, 0.08);
+}
+
+.card-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #a0a0a0;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.card-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: #00ffff;
+  font-family: 'Courier New', monospace;
+  letter-spacing: 0.02em;
+}
+
+.card-value.prediction {
+  font-size: 14px;
+}
+
+.card-value.prediction.malware {
+  color: #ff0055;
+}
+
+.card-value.prediction.benign {
+  color: #0eff00;
+}
+
+.risk-high {
+  color: #ff0055 !important;
+}
+
+.risk-medium {
+  color: #ff8800 !important;
+}
+
+.risk-low {
+  color: #0eff00 !important;
+}
+
+.confidence-bar {
+  width: 100%;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.confidence-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #00ffff, #0eff00);
+  border-radius: 999px;
+  transition: width 0.5s ease;
+}
+
+.result-details {
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  gap: 12px;
+}
+
+.detail-label {
+  color: #a0a0a0;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+
+.detail-value {
+  color: #e0e0e0;
+  font-family: 'Courier New', monospace;
+  word-break: break-all;
+  text-align: right;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse-icon {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+@media (max-width: 600px) {
+  .analysis-result {
+    padding: 16px;
+  }
+
+  .result-header {
+    margin-bottom: 16px;
+    gap: 12px;
+  }
+
+  .result-icon {
+    width: 48px;
+    height: 48px;
+    font-size: 24px;
+  }
+
+  .result-title h2 {
+    font-size: 18px;
+  }
+
+  .result-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .detail-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .detail-value {
+    text-align: left;
+  }
+}

@@ -1,0 +1,243 @@
+/* ExplanationDetail Neon Cybersecurity Theme */
+
+.explanation-detail {
+  margin-top: 24px;
+  padding: 24px;
+  background: linear-gradient(135deg, rgba(15, 15, 30, 0.8), rgba(22, 33, 62, 0.8));
+  border: 1.5px solid #00ffff;
+  border-radius: 12px;
+  box-shadow: 0 0 20px rgba(0, 255, 255, 0.2), inset 0 0 20px rgba(0, 255, 255, 0.05);
+  animation: slideUp 0.5s ease-out 0.1s backwards;
+}
+
+.explanation-title {
+  margin: 0 0 16px 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #00ffff;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.explanation-summary {
+  margin-bottom: 24px;
+  padding: 16px;
+  background: rgba(0, 255, 255, 0.05);
+  border-left: 3px solid #00ffff;
+  border-radius: 4px;
+}
+
+.explanation-summary p {
+  margin: 0;
+  font-size: 14px;
+  color: #e0e0e0;
+  line-height: 1.6;
+  letter-spacing: 0.01em;
+}
+
+.section-title {
+  margin: 0 0 16px 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #c0c0c0;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Top Factors Section */
+
+.factors-section {
+  margin-bottom: 24px;
+}
+
+.factors-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.factor-item {
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  transition: all 0.3s ease;
+}
+
+.factor-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.factor-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  gap: 12px;
+}
+
+.factor-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e0e0e0;
+  flex: 1;
+}
+
+.factor-impact {
+  font-size: 12px;
+  font-weight: 700;
+  font-family: 'Courier New', monospace;
+  padding: 2px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.factor-impact.malicious {
+  color: #ff0055;
+  background: rgba(255, 0, 85, 0.2);
+}
+
+.factor-impact.benign {
+  color: #0eff00;
+  background: rgba(14, 255, 0, 0.2);
+}
+
+.factor-bar {
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.factor-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.factor-fill.malicious {
+  background: linear-gradient(90deg, #ff0055, #ff8800);
+}
+
+.factor-fill.benign {
+  background: linear-gradient(90deg, #00ffff, #0eff00);
+}
+
+.factor-value {
+  font-size: 11px;
+  color: #a0a0a0;
+  font-family: 'Courier New', monospace;
+  letter-spacing: 0.02em;
+}
+
+/* Risk Assessment Section */
+
+.risk-section {
+  margin-bottom: 24px;
+}
+
+.risk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.risk-item {
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.risk-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: #a0a0a0;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+
+.risk-value {
+  font-size: 16px;
+  font-weight: 700;
+  color: #00ffff;
+  font-family: 'Courier New', monospace;
+}
+
+/* Recommendations Section */
+
+.recommendations-section {
+  margin-bottom: 0;
+}
+
+.recommendations-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.recommendation-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  background: linear-gradient(135deg, rgba(255, 136, 0, 0.1), rgba(0, 255, 255, 0.05));
+  border: 1px solid rgba(255, 136, 0, 0.3);
+  border-radius: 8px;
+}
+
+.rec-icon {
+  font-size: 16px;
+  color: #ff8800;
+  flex-shrink: 0;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.recommendation-item p {
+  margin: 0;
+  font-size: 13px;
+  color: #e0e0e0;
+  line-height: 1.5;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 600px) {
+  .explanation-detail {
+    padding: 16px;
+  }
+
+  .explanation-title {
+    font-size: 16px;
+  }
+
+  .risk-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .factor-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .factor-impact {
+    align-self: flex-start;
+  }
+}

@@ -1,0 +1,339 @@
+/* History Page Neon Cybersecurity Theme */
+
+.history-controls {
+  display: flex;
+  gap: 16px;
+  margin: 24px 0;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 16px;
+  background: rgba(0, 255, 255, 0.05);
+  border: 1px solid rgba(0, 255, 255, 0.2);
+  border-radius: 10px;
+}
+
+.control-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.control-group label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #a0a0a0;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.filter-select {
+  padding: 6px 12px;
+  background: rgba(0, 255, 255, 0.1);
+  border: 1px solid rgba(0, 255, 255, 0.3);
+  border-radius: 6px;
+  color: #e0e0e0;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.filter-select:hover {
+  background: rgba(0, 255, 255, 0.15);
+  border-color: rgba(0, 255, 255, 0.5);
+  box-shadow: 0 0 10px rgba(0, 255, 255, 0.2);
+}
+
+.filter-select option {
+  background: #16213e;
+  color: #e0e0e0;
+}
+
+.clear-btn {
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 0, 85, 0.4);
+  background: transparent;
+  color: #ff0055;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  margin: 0;
+}
+
+.clear-btn:hover:not(:disabled) {
+  background: rgba(255, 0, 85, 0.15);
+  border-color: #ff0055;
+  box-shadow: 0 0 10px rgba(255, 0, 85, 0.3);
+}
+
+.clear-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 48px 24px;
+  background: rgba(0, 255, 255, 0.05);
+  border: 1px dashed rgba(0, 255, 255, 0.2);
+  border-radius: 10px;
+  margin-top: 24px;
+}
+
+.empty-state p {
+  color: #a0a0a0;
+  font-size: 14px;
+  margin: 0;
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.history-card {
+  padding: 16px;
+  background: linear-gradient(135deg, rgba(22, 33, 62, 0.6), rgba(15, 52, 96, 0.4));
+  border: 1.5px solid rgba(0, 255, 255, 0.2);
+  border-radius: 10px;
+  transition: all 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.history-card:hover {
+  background: linear-gradient(135deg, rgba(22, 33, 62, 0.8), rgba(15, 52, 96, 0.6));
+  border-color: rgba(0, 255, 255, 0.4);
+  box-shadow: 0 0 15px rgba(0, 255, 255, 0.2);
+  transform: translateY(-2px);
+}
+
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.prediction-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.pred-icon {
+  font-size: 14px;
+}
+
+.pred-icon.pred-malware {
+  color: #ff0055;
+}
+
+.pred-icon.pred-benign {
+  color: #0eff00;
+}
+
+.pred-text.malware {
+  color: #ff0055;
+}
+
+.pred-text.benign {
+  color: #0eff00;
+}
+
+.pred-text.unknown {
+  color: #a0a0a0;
+}
+
+.risk-badge {
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.risk-badge.risk-high {
+  background: rgba(255, 0, 85, 0.15);
+  color: #ff0055;
+  border: 1px solid rgba(255, 0, 85, 0.4);
+}
+
+.risk-badge.risk-medium {
+  background: rgba(255, 136, 0, 0.15);
+  color: #ff8800;
+  border: 1px solid rgba(255, 136, 0, 0.4);
+}
+
+.risk-badge.risk-low {
+  background: rgba(14, 255, 0, 0.15);
+  color: #0eff00;
+  border: 1px solid rgba(14, 255, 0, 0.4);
+}
+
+.history-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.file-info {
+  flex: 1;
+}
+
+.file-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #e0e0e0;
+  word-break: break-word;
+}
+
+.analysis-time {
+  margin: 4px 0 0 0;
+  font-size: 12px;
+  color: #a0a0a0;
+  font-family: 'Courier New', monospace;
+}
+
+.metrics {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.metric-label {
+  font-size: 10px;
+  color: #a0a0a0;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  font-weight: 600;
+}
+
+.metric-value {
+  font-size: 16px;
+  font-weight: 700;
+  color: #00ffff;
+  font-family: 'Courier New', monospace;
+}
+
+.metric-value.risk-high {
+  color: #ff0055;
+}
+
+.metric-value.risk-medium {
+  color: #ff8800;
+}
+
+.metric-value.risk-low {
+  color: #0eff00;
+}
+
+.history-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.details-btn {
+  padding: 6px 12px;
+  background: transparent;
+  border: 1px solid rgba(0, 255, 255, 0.3);
+  color: #00ffff;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  margin: 0;
+}
+
+.details-btn:hover {
+  background: rgba(0, 255, 255, 0.1);
+  border-color: #00ffff;
+  box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+}
+
+@media (max-width: 768px) {
+  .history-controls {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .history-header {
+    flex-wrap: wrap;
+  }
+
+  .history-content {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .metrics {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .history-footer {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .details-btn {
+    flex: 1;
+    text-align: center;
+  }
+}
+
+@media (max-width: 600px) {
+  .history-card {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .file-name {
+    font-size: 13px;
+  }
+
+  .analysis-time {
+    font-size: 11px;
+  }
+
+  .metric {
+    gap: 2px;
+  }
+
+  .metric-label {
+    font-size: 9px;
+  }
+
+  .metric-value {
+    font-size: 14px;
+  }
+}
