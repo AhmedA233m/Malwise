@@ -1,0 +1,216 @@
+from __future__ import annotations
+
+import shutil
+import uuid
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+
+from malwise.core.final_pipeline import MalwisePipeline
+
+# -------------------------------------------------------------------
+# PATH SETUP
+# -------------------------------------------------------------------
+CURRENT_FILE = Path(__file__).resolve()
+PROJECT_ROOT = CURRENT_FILE.parent.parent.parent.parent
+
+UPLOAD_DIR = PROJECT_ROOT / "temp_uploads"
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+# -------------------------------------------------------------------
+# APP SETUP
+# -------------------------------------------------------------------
+app = FastAPI(
+    title="Malwise API",
+    description="Malwise hybrid malware detection API",
+    version="1.0.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# -------------------------------------------------------------------
+# PIPELINE INIT
+# -------------------------------------------------------------------
+pipeline = MalwisePipeline()
+
+# -------------------------------------------------------------------
+# IN-MEMORY STORAGE
+# -------------------------------------------------------------------
+ANALYSIS_RESULTS: dict[str, dict[str, Any]] = {}
+ANALYSIS_STATUS: dict[str, dict[str, Any]] = {}
+
+
+# -------------------------------------------------------------------
+# HELPERS
+# -------------------------------------------------------------------
+def _top_factors_from_explainability(explainability: dict[str, Any]) -> list[dict[str, Any]]:
+    factors = []
+    for item in explainability.get("top_features", []):
+        factors.append(
+            {
+                "name": item.get("feature"),
+                "value": item.get("value"),
+                "impact": item.get("shap_value"),
+                "reason": item.get("reason"),
+            }
+        )
+    return factors
+
+
+def _convert_pipeline_result(result: dict[str, Any], analysis_id: str) -> dict[str, Any]:
+    final_decision = result.get("final_decision", {})
+    static_analysis = result.get("static_analysis", {})
+    dynamic_analysis = result.get("dynamic_analysis", {})
+    explainability = result.get("explainability", {})
+    file_metadata = result.get("file_metadata", {})
+
+    converted = {
+        "analysis_id": analysis_id,
+        "status": "completed",
+        "detection_result": {
+            "final_prediction": final_decision.get("prediction"),
+            "confidence": explainability.get("confidence", final_decision.get("risk_score")),
+            "static_confidence": static_analysis.get("probability"),
+            "dynamic_confidence": dynamic_analysis.get("probability"),
+            "risk_level": final_decision.get("risk_level"),
+            "decision_source": final_decision.get("decision_source"),
+            "file_size": file_metadata.get("file_size"),
+            "analysis_timestamp": result.get("timestamp"),
+        },
+        "static_analysis": static_analysis,
+        "dynamic_analysis": dynamic_analysis,
+        "unified_explanation": {
+            "prediction": final_decision.get("prediction"),
+            "confidence": explainability.get("confidence"),
+            "summary": explainability.get("summary"),
+            "top_factors": _top_factors_from_explainability(explainability),
+            "recommendations": explainability.get("suggestions", []),
+            "recommended_action": None,
+            "risk_assessment": {
+                "level": final_decision.get("risk_level"),
+                "score": final_decision.get("risk_score"),
+                "decision_source": final_decision.get("decision_source"),
+            },
+        },
+        "raw_result": result,
+    }
+    return converted
+
+
+# -------------------------------------------------------------------
+# ROUTES
+# -------------------------------------------------------------------
+@app.get("/health")
+async def health_check():
+    return {
+        "status": "healthy",
+        "service": "Malwise API",
+        "version": "1.0.0",
+    }
+
+
+@app.post("/analyze")
+async def analyze_file(file: UploadFile = File(...)):
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="Empty filename")
+
+    analysis_id = str(uuid.uuid4())[:8]
+
+    # Use absolute safe path
+    safe_name = Path(file.filename).name
+    saved_path = (UPLOAD_DIR / f"{analysis_id}_{safe_name}").resolve()
+
+    ANALYSIS_STATUS[analysis_id] = {
+        "status": "processing",
+        "file_name": safe_name,
+    }
+
+    try:
+        with open(saved_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+
+        pipeline_result = pipeline.analyze_file(str(saved_path))
+        converted_result = _convert_pipeline_result(pipeline_result, analysis_id)
+
+        ANALYSIS_RESULTS[analysis_id] = converted_result
+        ANALYSIS_STATUS[analysis_id] = {
+            "status": "completed",
+            "file_name": safe_name,
+            "file_size": saved_path.stat().st_size,
+        }
+
+        return {
+            "analysis_id": analysis_id,
+            "status": "completed",
+            "file_name": safe_name,
+            "file_size": saved_path.stat().st_size,
+            "message": f"Analysis completed. Get results at /result/{analysis_id}",
+        }
+
+    except Exception as e:
+        ANALYSIS_STATUS[analysis_id] = {
+            "status": "failed",
+            "file_name": safe_name,
+            "error": str(e),
+        }
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/status/{analysis_id}")
+async def get_status(analysis_id: str):
+    if analysis_id not in ANALYSIS_STATUS:
+        raise HTTPException(status_code=404, detail=f"Analysis {analysis_id} not found")
+
+    return {
+        "analysis_id": analysis_id,
+        **ANALYSIS_STATUS[analysis_id],
+    }
+
+
+@app.get("/result/{analysis_id}")
+async def get_result(analysis_id: str):
+    if analysis_id not in ANALYSIS_RESULTS:
+        raise HTTPException(status_code=404, detail=f"Analysis {analysis_id} not found")
+    return ANALYSIS_RESULTS[analysis_id]
+
+
+@app.get("/explain/{analysis_id}")
+async def get_explanation(analysis_id: str):
+    if analysis_id not in ANALYSIS_RESULTS:
+        raise HTTPException(status_code=404, detail=f"Analysis {analysis_id} not found")
+
+    result = ANALYSIS_RESULTS[analysis_id]
+    unified = result.get("unified_explanation", {})
+
+    return {
+        "analysis_id": analysis_id,
+        "prediction": unified.get("prediction"),
+        "confidence": unified.get("confidence"),
+        "summary": unified.get("summary"),
+        "top_factors": unified.get("top_factors", []),
+        "recommendations": unified.get("recommendations", []),
+        "recommended_action": unified.get("recommended_action"),
+        "risk_assessment": unified.get("risk_assessment", {}),
+    }
+
+
+# -------------------------------------------------------------------
+# RUN SERVER
+# -------------------------------------------------------------------
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(
+        "malwise.server.api_server:app",
+        host="0.0.0.0",
+        port=8000,
+        reload=True,
+    )

@@ -1,2 +1,0 @@
-case_name,true_label,malware_probability,file_path,file_name,file_extension
-highest_confidence_benign,0,1.1846708730445243e-05,data\raw\benign\49203_zlib1.dll,49203_zlib1.dll,.dll
