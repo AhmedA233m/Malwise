@@ -1,0 +1,6 @@
+setup.py
+src/malwise.egg-info/PKG-INFO
+src/malwise.egg-info/SOURCES.txt
+src/malwise.egg-info/dependency_links.txt
+src/malwise.egg-info/requires.txt
+src/malwise.egg-info/top_level.txt

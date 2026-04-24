@@ -227,6 +227,65 @@ class MalwisePipeline:
 
         dynamic_result = self.dynamic_pipeline.run(file_path)
 
+        # Check if dynamic analysis was skipped
+        if dynamic_result.get("skipped"):
+            print(f"[WARN] Dynamic analysis skipped: {dynamic_result.get('skip_reason')}")
+            print("[DECISION] Falling back to static analysis result...")
+            
+            # Use static result as final decision
+            final_decision = self.decision_engine.decide(
+                static_probability=static_probability,
+                dynamic_probability=None,
+                dynamic_available=False
+            )
+
+            final_result = {
+                "scan_id": scan_id,
+                "timestamp": started_at,
+                "file_metadata": file_metadata,
+
+                "static_analysis": {
+                    "executed": True,
+                    "probability": static_probability,
+                    "prediction": self._label_name(static_prediction),
+                    "confidence_zone": static_confidence_zone,
+                    "top_features": static_top_features,
+                },
+
+                "dynamic_analysis": {
+                    "executed": False,
+                    "skipped": True,
+                    "reason": dynamic_result.get("skip_reason"),
+                    "probability": None,
+                    "prediction": None,
+                },
+
+                "final_decision": {
+                    "prediction": final_decision["final_label"],
+                    "decision_source": "static",
+                    "reason": f"Static analysis used (dynamic skipped: {dynamic_result.get('skip_reason')})",
+                    "risk_score": static_probability,
+                    "risk_level": self._get_risk_level(static_probability),
+                }
+            }
+
+            explanation = self.explainability_engine.generate(
+                final_result=final_result,
+                static_result=static_result,
+                dynamic_result=None,
+                static_model=self.static_pipeline.model,
+                dynamic_model=None
+            )
+
+            final_result["explainability"] = explanation
+
+            json_path = self.save_result_json(final_result)
+            final_result["result_json_path"] = json_path
+
+            self.generate_report(final_result)
+            return final_result
+
+        # Dynamic analysis completed successfully
         dynamic_probability = float(dynamic_result["dynamic_probability"])
         dynamic_prediction = int(dynamic_result["dynamic_prediction"])
         dynamic_task_id = dynamic_result["task_id"]

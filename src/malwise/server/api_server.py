@@ -1,14 +1,23 @@
 from __future__ import annotations
 
+import json
 import shutil
 import uuid
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 from malwise.core.final_pipeline import MalwisePipeline
+
+# -------------------------------------------------------------------
+# MODELS
+# -------------------------------------------------------------------
+class DeleteBatchRequest(BaseModel):
+    analysis_ids: list[str]
 
 # -------------------------------------------------------------------
 # PATH SETUP
@@ -17,7 +26,10 @@ CURRENT_FILE = Path(__file__).resolve()
 PROJECT_ROOT = CURRENT_FILE.parent.parent.parent.parent
 
 UPLOAD_DIR = PROJECT_ROOT / "temp_uploads"
+RESULTS_DIR = PROJECT_ROOT / "results"
+
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
 # -------------------------------------------------------------------
 # APP SETUP
@@ -37,12 +49,32 @@ app.add_middleware(
 )
 
 # -------------------------------------------------------------------
+# IN-MEMORY STORAGE (No Persistence)
+# -------------------------------------------------------------------
+# Store results only in memory during the session
+# Results are NOT saved to disk unless user manually exports them
+ANALYSIS_RESULTS: dict[str, dict[str, Any]] = {}
+
+print("[INFO] Results will be stored in memory only (no persistence to disk)")
+print("[INFO] Results will be cleared when the server stops")
+print("[INFO] Users can manually export results to save them")
+        
+        # Cleanup uploaded file
+        for file in UPLOAD_DIR.glob(f"{analysis_id}_*"):
+            try:
+                file.unlink()
+            except Exception:
+                pass
+    finally:
+        conn.close()
+
+# -------------------------------------------------------------------
 # PIPELINE INIT
 # -------------------------------------------------------------------
 pipeline = MalwisePipeline()
 
 # -------------------------------------------------------------------
-# IN-MEMORY STORAGE
+# IN-MEMORY STORAGE (Kept for compatibility during analysis)
 # -------------------------------------------------------------------
 ANALYSIS_RESULTS: dict[str, dict[str, Any]] = {}
 ANALYSIS_STATUS: dict[str, dict[str, Any]] = {}
@@ -146,12 +178,16 @@ async def analyze_file(file: UploadFile = File(...)):
             "file_name": safe_name,
             "file_size": saved_path.stat().st_size,
         }
+        
+        # Store result in memory (not persisted to disk)
+        # Results are kept in memory for the session only
+        file_size = saved_path.stat().st_size
 
         return {
             "analysis_id": analysis_id,
             "status": "completed",
             "file_name": safe_name,
-            "file_size": saved_path.stat().st_size,
+            "file_size": file_size,
             "message": f"Analysis completed. Get results at /result/{analysis_id}",
         }
 
@@ -177,9 +213,72 @@ async def get_status(analysis_id: str):
 
 @app.get("/result/{analysis_id}")
 async def get_result(analysis_id: str):
+    """Get analysis result from in-memory storage."""
+    if analysis_id in ANALYSIS_RESULTS:
+        return ANALYSIS_RESULTS[analysis_id]
+    
+    raise HTTPException(status_code=404, detail=f"Analysis {analysis_id} not found")
+
+
+@app.get("/list-all")
+async def list_all_analyses():
+    """Get list of all analyses from in-memory storage (session only)."""
+    analyses = []
+    for analysis_id, result in ANALYSIS_RESULTS.items():
+        detection_result = result.get("detection_result", {})
+        analyses.append({
+            "id": analysis_id,
+            "file_name": detection_result.get("file_name", "Unknown"),
+            "file_size": detection_result.get("file_size"),
+            "analysis_timestamp": detection_result.get("analysis_timestamp"),
+            "status": "completed",
+            "prediction": detection_result.get("final_prediction"),
+            "confidence": detection_result.get("confidence"),
+            "risk_level": detection_result.get("risk_level"),
+        })
+    return {
+        "total": len(analyses),
+        "analyses": analyses
+    }
+
+
+@app.delete("/delete/{analysis_id}")
+async def delete_analysis(analysis_id: str):
+    """Delete analysis from in-memory storage."""
     if analysis_id not in ANALYSIS_RESULTS:
         raise HTTPException(status_code=404, detail=f"Analysis {analysis_id} not found")
-    return ANALYSIS_RESULTS[analysis_id]
+    
+    # Remove from in-memory storage
+    ANALYSIS_RESULTS.pop(analysis_id, None)
+    ANALYSIS_STATUS.pop(analysis_id, None)
+    
+    return {
+        "status": "deleted",
+        "analysis_id": analysis_id,
+        "message": f"Analysis {analysis_id} deleted successfully (not saved)"
+    }
+
+
+@app.post("/delete-batch")
+async def delete_batch(request: DeleteBatchRequest):
+    """Delete multiple analyses from in-memory storage."""
+    analysis_ids = request.analysis_ids
+    deleted = []
+    failed = []
+    
+    for analysis_id in analysis_ids:
+        if analysis_id in ANALYSIS_RESULTS:
+            ANALYSIS_RESULTS.pop(analysis_id, None)
+            ANALYSIS_STATUS.pop(analysis_id, None)
+            deleted.append(analysis_id)
+        else:
+            failed.append({"analysis_id": analysis_id, "error": "Not found"})
+    
+    return {
+        "deleted": deleted,
+        "failed": failed,
+        "total_deleted": len(deleted)
+    }
 
 
 @app.get("/explain/{analysis_id}")

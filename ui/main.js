@@ -3,18 +3,33 @@ const path = require("path");
 const os = require("os");
 const fs = require("fs");
 const { spawn } = require("child_process");
+const http = require("http");
+
+// API Server Configuration
+const API_PORT = 8000;
+const API_STARTUP_TIMEOUT = 30000; // 30 seconds
+let apiServerProcess = null;
+let mainWindow = null;
 
 function resolveBackendRoot() {
+  // First check if we're running from within the Malwise backend itself
+  const __dirname_backup = __dirname;
+  
+  // Check one level up (if ui is inside Malwise folder)
+  const parentMalwise = path.join(__dirname_backup, "..", "..", "src", "malwise");
+  if (fs.existsSync(path.join(parentMalwise, "core", "final_pipeline.py"))) {
+    return path.dirname(parentMalwise);
+  }
+
   const candidates = [
     process.env.MALWISE_BACKEND_ROOT,
     path.join(os.homedir(), "Downloads", "Malwise"),
     path.join(os.homedir(), "Malwise"),
-    path.join(__dirname, "Malwise"),
+    path.join(__dirname_backup, "..", "Malwise"),
   ].filter(Boolean);
 
   for (const candidate of candidates) {
-    const finalPipelinePath = path.join(candidate, "core", "final_pipeline.py");
-    if (fs.existsSync(finalPipelinePath)) {
+    if (fs.existsSync(path.join(candidate, "src", "malwise", "core", "final_pipeline.py"))) {
       return candidate;
     }
   }
@@ -23,76 +38,157 @@ function resolveBackendRoot() {
 }
 
 function resolvePythonCommand(backendRoot) {
+  // Try candidates in order - prioritize venv, then system Python
   const candidates = [
     process.env.MALWISE_PYTHON,
     path.join(backendRoot, "venv", "Scripts", "python.exe"),
-    "python",
+    path.join(backendRoot, "venv", "bin", "python"),
+    "python.exe",  // Windows system Python
+    "python",      // Unix/Windows system Python
+    "py",          // Windows py launcher
   ].filter(Boolean);
 
+  // Try each candidate
   for (const command of candidates) {
-    if (command === "python" || command === "py") {
-      return command;
+    // Check full paths with fs.existsSync
+    if (!command.includes(path.sep) && !command.includes("/")) {
+      // This is a PATH-based command, skip fs check
+      continue;
     }
+    
     if (fs.existsSync(command)) {
+      console.log("Found Python at:", command);
       return command;
     }
+  }
+
+  // If no full path found, try PATH commands
+  const pathCommands = ["python.exe", "python", "py"];
+  for (const command of pathCommands) {
+    console.log("Trying Python command:", command);
+    return command; // Return the first available PATH command to try
   }
 
   return "python";
 }
 
-function emitProgress(event, progress, stage, message) {
-  event.sender.send("scan:progress", { progress, stage, message });
+function checkAPIHealth() {
+  return new Promise((resolve) => {
+    const request = http.get(`http://localhost:${API_PORT}/health`, (res) => {
+      resolve(res.statusCode === 200);
+    });
+    request.on("error", () => resolve(false));
+    request.setTimeout(5000, () => request.abort());
+  });
 }
 
-function parseAndEmitProgress(event, stdoutText, state) {
-  const lines = stdoutText.split(/\r?\n/).filter(Boolean);
+async function startAPIServer() {
+  const backendRoot = resolveBackendRoot();
+  
+  if (!backendRoot) {
+    console.error("❌ Backend folder not found!");
+    console.error("   Set MALWISE_BACKEND_ROOT or place backend at ~/Downloads/Malwise");
+    return false;
+  }
 
-  for (const line of lines) {
-    if (line.includes("[STEP 1]")) {
-      state.progress = Math.max(state.progress, 20);
-      emitProgress(event, state.progress, "static", "Running static analysis");
-    }
+  console.log("🔍 Backend root:", backendRoot);
+  
+  const pythonCommand = resolvePythonCommand(backendRoot);
+  console.log("🐍 Python command:", pythonCommand);
 
-    if (line.includes("[STATIC]")) {
-      state.progress = Math.max(state.progress, 45);
-      emitProgress(event, state.progress, "static", "Static analysis complete");
-    }
+  return new Promise((resolve) => {
+    try {
+      // Start FastAPI server
+      apiServerProcess = spawn(pythonCommand, ["-m", "uvicorn", "malwise.server.api_server:app", "--host", "0.0.0.0", "--port", String(API_PORT)], {
+        cwd: backendRoot,
+        stdio: ["ignore", "pipe", "pipe"],
+        detached: false,
+      });
 
-    if (line.includes("Static uncertain")) {
-      state.progress = Math.max(state.progress, 60);
-      emitProgress(event, state.progress, "dynamic", "Static uncertain, starting dynamic analysis");
-    }
+      let startupTimeout;
+      let healthCheckInterval;
+      let isResolved = false;
 
-    if (line.includes("Submitted to CAPE server")) {
-      state.progress = Math.max(state.progress, 70);
-      emitProgress(event, state.progress, "dynamic", "File submitted for dynamic analysis");
-    }
+      const cleanup = () => {
+        clearTimeout(startupTimeout);
+        clearInterval(healthCheckInterval);
+      };
 
-    if (line.includes("still running")) {
-      state.progress = Math.min(Math.max(state.progress + 3, 72), 88);
-      emitProgress(event, state.progress, "dynamic", "Dynamic analysis in progress");
-    }
+      // Timeout for startup
+      startupTimeout = setTimeout(() => {
+        if (!isResolved) {
+          isResolved = true;
+          cleanup();
+          console.error("⏱️  API server startup timeout (30s exceeded)");
+          resolve(false);
+        }
+      }, API_STARTUP_TIMEOUT);
 
-    if (line.includes("[DYNAMIC]")) {
-      state.progress = Math.max(state.progress, 90);
-      emitProgress(event, state.progress, "dynamic", "Dynamic analysis complete");
-    }
+      // Check API health periodically
+      healthCheckInterval = setInterval(async () => {
+        const isHealthy = await checkAPIHealth();
+        if (isHealthy && !isResolved) {
+          isResolved = true;
+          cleanup();
+          console.log("✅ API server started successfully on port", API_PORT);
+          console.log("📡 Backend is ready for analysis");
+          resolve(true);
+        }
+      }, 1000);
 
-    if (line.includes("Static model confident")) {
-      state.progress = Math.max(state.progress, 85);
-      emitProgress(event, state.progress, "decision", "Static verdict confident");
-    }
+      // Handle process errors
+      apiServerProcess.stderr.on("data", (data) => {
+        const message = String(data).trim();
+        if (message) {
+          console.log("[Backend]", message);
+        }
+      });
 
-    if (line.includes("FINAL MALWARE ANALYSIS REPORT")) {
-      state.progress = Math.max(state.progress, 96);
-      emitProgress(event, state.progress, "decision", "Preparing final result");
+      apiServerProcess.stdout.on("data", (data) => {
+        const message = String(data).trim();
+        if (message && message.includes("Uvicorn running")) {
+          console.log("📡 [Backend]", message);
+        }
+      });
+
+      apiServerProcess.on("error", (error) => {
+        if (!isResolved) {
+          isResolved = true;
+          cleanup();
+          console.error("Failed to start API server:", error.message);
+          resolve(false);
+        }
+      });
+
+      apiServerProcess.on("close", (code) => {
+        if (!isResolved) {
+          isResolved = true;
+          cleanup();
+          console.error("API server closed with code:", code);
+          resolve(false);
+        }
+      });
+
+    } catch (error) {
+      console.error("Error starting API server:", error);
+      resolve(false);
     }
+  });
+}
+
+function stopAPIServer() {
+  if (apiServerProcess) {
+    try {
+      process.kill(-apiServerProcess.pid); // Kill process group
+    } catch (error) {
+      console.warn("Error stopping API server:", error.message);
+    }
+    apiServerProcess = null;
   }
 }
 
 function createWindow() {
-  const win = new BrowserWindow({
+  mainWindow = new BrowserWindow({
     width: 1400,
     height: 900,
     webPreferences: {
@@ -103,16 +199,49 @@ function createWindow() {
   });
 
   // LOAD REACT DEV SERVER
-  win.loadURL("http://localhost:3000");
+  mainWindow.loadURL("http://localhost:3000");
 
   // OPEN DEVTOOLS FOR DEBUGGING
-  win.webContents.openDevTools();
+  mainWindow.webContents.openDevTools();
+
+  mainWindow.on("closed", () => {
+    mainWindow = null;
+  });
 }
 
-app.whenReady().then(createWindow);
+app.on("before-quit", () => {
+  console.log("🛑 Stopping API server...");
+  stopAPIServer();
+  console.log("✅ Malwise closed");
+});
 
-ipcMain.handle("file:pickExe", async () => {
-  const result = await dialog.showOpenDialog({
+app.whenReady().then(async () => {
+  console.log("");
+  console.log("🚀 Malwise - Starting Application");
+  console.log("═".repeat(50));
+  
+  // Start API server first
+  console.log("⏳ Starting backend API server...");
+  const apiStarted = await startAPIServer();
+  
+  if (!apiStarted) {
+    console.warn("⚠️  Warning: API server failed to start");
+    console.warn("   App may not function properly without backend");
+    console.warn("   Make sure Python is installed and backend dependencies are met");
+  } else {
+    console.log("✅ Backend API is online and ready");
+  }
+
+  console.log("📱 Opening Electron window...");
+  createWindow();
+  console.log("═".repeat(50));
+  console.log("");
+});
+
+
+// IPC Handlers
+ipcMain.handle("open-file-dialog", async () => {
+  const result = await dialog.showOpenDialog(mainWindow, {
     title: "Select executable file",
     properties: ["openFile"],
     filters: [
@@ -124,92 +253,22 @@ ipcMain.handle("file:pickExe", async () => {
     return null;
   }
 
-  const selectedPath = result.filePaths[0];
-  const fileStats = fs.statSync(selectedPath);
-
-  return {
-    path: selectedPath,
-    name: path.basename(selectedPath),
-    size: fileStats.size,
-  };
+  return result.filePaths[0];
 });
 
-ipcMain.handle("scan:start", async (event, payload) => {
-  const filePath = payload && payload.filePath;
-
-  if (!filePath || !filePath.toLowerCase().endsWith(".exe")) {
-    throw new Error("Please select a valid .exe file.");
-  }
-
-  const backendRoot = resolveBackendRoot();
-
-  if (!backendRoot) {
-    throw new Error(
-      "Backend folder not found. Set MALWISE_BACKEND_ROOT or place backend at ~/Downloads/Malwise."
-    );
-  }
-
-  const pythonCommand = resolvePythonCommand(backendRoot);
-  emitProgress(event, 8, "setup", "Starting malware analysis pipeline");
-
-  const pythonSnippet = [
-    "import json, sys",
-    "from core.final_pipeline import MalwisePipeline",
-    "pipeline = MalwisePipeline()",
-    "result = pipeline.analyze_file(sys.argv[1])",
-    "safe = pipeline._sanitize_for_json(result)",
-    "print('__MALWISE_JSON_START__')",
-    "print(json.dumps(safe))",
-    "print('__MALWISE_JSON_END__')",
-  ].join("; ");
-
-  return new Promise((resolve, reject) => {
-    const processState = { progress: 8 };
-    let stdoutBuffer = "";
-    let stderrBuffer = "";
-
-    const scanProcess = spawn(
-      pythonCommand,
-      ["-c", pythonSnippet, filePath],
-      {
-        cwd: backendRoot,
-      }
-    );
-
-    scanProcess.stdout.on("data", (data) => {
-      const text = String(data);
-      stdoutBuffer += text;
-      parseAndEmitProgress(event, text, processState);
-    });
-
-    scanProcess.stderr.on("data", (data) => {
-      stderrBuffer += String(data);
-    });
-
-    scanProcess.on("error", (error) => {
-      reject(new Error(`Failed to start scanner process: ${error.message}`));
-    });
-
-    scanProcess.on("close", (code) => {
-      if (code !== 0) {
-        reject(new Error(`Scanner process failed (code ${code}). ${stderrBuffer || "No stderr output."}`));
-        return;
-      }
-
-      const match = stdoutBuffer.match(/__MALWISE_JSON_START__\s*([\s\S]*?)\s*__MALWISE_JSON_END__/);
-
-      if (!match || !match[1]) {
-        reject(new Error("Scan completed but no result JSON was captured."));
-        return;
-      }
-
-      try {
-        const parsed = JSON.parse(match[1]);
-        emitProgress(event, 100, "done", "Scan completed");
-        resolve(parsed);
-      } catch (error) {
-        reject(new Error(`Could not parse scanner output: ${error.message}`));
-      }
-    });
+ipcMain.handle("save-file-dialog", async (event, fileName) => {
+  const result = await dialog.showSaveDialog(mainWindow, {
+    title: "Save file",
+    defaultPath: fileName,
+    filters: [
+      { name: "JSON Files", extensions: ["json"] },
+      { name: "All Files", extensions: ["*"] },
+    ],
   });
+
+  if (result.canceled) {
+    return null;
+  }
+
+  return result.filePath;
 });

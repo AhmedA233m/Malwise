@@ -41,6 +41,24 @@ class DynamicPipeline:
             self.feature_columns = list(self.model.feature_names_in_)
         else:
             self.feature_columns = None
+        
+        # Check if CAPE is available
+        self.cape_available = self._check_cape_available()
+
+    def _check_cape_available(self) -> bool:
+        """Check if CAPE server is installed and accessible."""
+        try:
+            import os
+            cape_exists = os.path.exists(CAPE_ROOT) and os.path.exists(CAPE_PYTHON)
+            if cape_exists:
+                print("[INFO] CAPE server detected")
+                return True
+            else:
+                print("[WARN] CAPE server not found. Dynamic analysis will be skipped.")
+                return False
+        except Exception as e:
+            print(f"[WARN] Error checking CAPE: {e}. Dynamic analysis will be skipped.")
+            return False
 
     # -----------------------------------------------------
     # CAPE SERVER EXECUTION HELPERS
@@ -419,28 +437,62 @@ class DynamicPipeline:
         """
         Full dynamic runtime:
         submit file -> wait for required artifacts -> extract -> preprocess -> predict -> explain
+        
+        If CAPE is not available, return empty/skipped result.
         """
-        task_id = self.submit_file_to_cape(file_path)
-        analysis_path = self.wait_for_analysis(task_id, timeout=timeout)
+        # Check if CAPE is available
+        if not self.cape_available:
+            print("[WARN] CAPE not available. Skipping dynamic analysis.")
+            return {
+                "task_id": None,
+                "dynamic_probability": None,
+                "dynamic_prediction": None,
+                "features": None,
+                "analysis_path": None,
+                "artifact_summary": {},
+                "feature_snapshot": {},
+                "top_features": [],
+                "skipped": True,
+                "skip_reason": "CAPE sandbox not installed"
+            }
+        
+        try:
+            task_id = self.submit_file_to_cape(file_path)
+            analysis_path = self.wait_for_analysis(task_id, timeout=timeout)
 
-        raw_df = self.extract_raw_features_from_analysis(analysis_path, sample_name=f"task_{task_id}")
-        feature_df = self.preprocess_features(raw_df)
-        prob, pred = self.predict(feature_df)
+            raw_df = self.extract_raw_features_from_analysis(analysis_path, sample_name=f"task_{task_id}")
+            feature_df = self.preprocess_features(raw_df)
+            prob, pred = self.predict(feature_df)
 
-        artifact_summary = self.summarize_artifacts(analysis_path)
-        feature_snapshot = self.feature_snapshot(feature_df)
-        top_features = self.explain_prediction(feature_df)
+            artifact_summary = self.summarize_artifacts(analysis_path)
+            feature_snapshot = self.feature_snapshot(feature_df)
+            top_features = self.explain_prediction(feature_df)
 
-        return {
-            "task_id": task_id,
-            "dynamic_probability": prob,
-            "dynamic_prediction": pred,
-            "features": feature_df,
-            "analysis_path": str(analysis_path),
-            "artifact_summary": artifact_summary,
-            "feature_snapshot": feature_snapshot,
-            "top_features": top_features,
-        }
+            return {
+                "task_id": task_id,
+                "dynamic_probability": prob,
+                "dynamic_prediction": pred,
+                "features": feature_df,
+                "analysis_path": str(analysis_path),
+                "artifact_summary": artifact_summary,
+                "feature_snapshot": feature_snapshot,
+                "top_features": top_features,
+            }
+        except Exception as e:
+            print(f"[ERROR] Dynamic analysis failed: {e}")
+            print("[WARN] Skipping dynamic analysis due to error")
+            return {
+                "task_id": None,
+                "dynamic_probability": None,
+                "dynamic_prediction": None,
+                "features": None,
+                "analysis_path": None,
+                "artifact_summary": {},
+                "feature_snapshot": {},
+                "top_features": [],
+                "skipped": True,
+                "skip_reason": str(e)
+            }
 
 
 if __name__ == "__main__":
