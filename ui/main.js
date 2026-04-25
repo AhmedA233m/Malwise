@@ -3,8 +3,11 @@ const path = require("path");
 
 let mainWindow = null;
 
-// Ubuntu backend server
-const API_BASE_URL = "http://192.168.0.111:8000";
+// Backend URL
+// Change only this value when TryCloudflare gives a new URL.
+const API_BASE_URL =
+  process.env.MALWISE_API_BASE_URL ||
+  "https://smilies-postage-magazines-differences.trycloudflare.com";
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -14,6 +17,7 @@ function createWindow() {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: false,
     },
   });
 
@@ -56,9 +60,7 @@ ipcMain.handle("open-file-dialog", async () => {
   const result = await dialog.showOpenDialog(mainWindow, {
     title: "Select executable file",
     properties: ["openFile"],
-    filters: [
-      { name: "Windows Executable", extensions: ["exe"] },
-    ],
+    filters: [{ name: "Windows Executable", extensions: ["exe"] }],
   });
 
   if (result.canceled || result.filePaths.length === 0) {
@@ -86,7 +88,7 @@ ipcMain.handle("save-file-dialog", async (event, fileName) => {
   return result.filePath;
 });
 
-// Gives frontend the Ubuntu backend URL
+// Give React frontend the backend URL
 ipcMain.handle("get-api-base-url", async () => {
   return API_BASE_URL;
 });
