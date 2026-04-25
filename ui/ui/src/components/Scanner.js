@@ -17,7 +17,7 @@ import {
 const { malwiseApi } = window;
 
 // API Configuration
-const API_BASE_URL = 'http://localhost:8000';
+const API_BASE_URL = 'http://192.168.0.111:8000';
 const API_CLIENT = axios.create({
   baseURL: API_BASE_URL,
   timeout: 600000, // 10 minutes timeout for long analysis
@@ -273,7 +273,9 @@ export function Scanner({ colors, addToHistory }) {
                 <div>
                   <p className="font-bold">{selectedFile.name}</p>
                   <p className={`text-sm ${colors.textMuted}`}>
-                    {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB | Executable
+                    {selectedFile.size
+                      ? `${(selectedFile.size / (1024 * 1024)).toFixed(2)} MB | Executable`
+                      : 'Executable file'}
                   </p>
                 </div>
               </div>

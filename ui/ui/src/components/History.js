@@ -16,7 +16,7 @@ import {
 const { malwiseApi } = window;
 
 // API Configuration
-const API_BASE_URL = 'http://localhost:8000';
+const API_BASE_URL = 'http://192.168.0.111:8000';
 const API_CLIENT = axios.create({
   baseURL: API_BASE_URL,
   timeout: 30000,
@@ -40,7 +40,7 @@ export function History({ colors, history, deleteHistoryItems, clearHistory }) {
         
         // Transform backend data to match UI expectations
         const transformedHistories = analyses.map(analysis => ({
-          id: analysis.analysis_id,
+          id: analysis.id,
           fileName: analysis.file_name,
           fileSize: analysis.file_size ? `${(analysis.file_size / (1024 * 1024)).toFixed(2)} MB` : 'N/A',
           date: analysis.analysis_timestamp 
