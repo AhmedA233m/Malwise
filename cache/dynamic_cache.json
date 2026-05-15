@@ -1,0 +1,282 @@
+{
+  "07d689abb9d48c5054de00775b1cb6fa0f84c26784fbfdbbe3a1da5d7ff16665": {
+    "dynamic_probability": 0.0392,
+    "top_features": [
+      {
+        "feature": "fs_files_written",
+        "impact": -1.6844,
+        "value": 0.0,
+        "reason": "files written to disk during execution"
+      },
+      {
+        "feature": "evade_memory_protect",
+        "impact": 1.0293,
+        "value": 2.0,
+        "reason": "memory protection changes \u2014 shellcode staging"
+      },
+      {
+        "feature": "evade_antidebug_calls",
+        "impact": -0.8894,
+        "value": 1.0,
+        "reason": "advanced anti-debugging techniques"
+      },
+      {
+        "feature": "evade_sleep_calls",
+        "impact": -0.7585,
+        "value": 0.0,
+        "reason": "sleep calls \u2014 sandbox timeout evasion"
+      },
+      {
+        "feature": "cat_system",
+        "impact": -0.656,
+        "value": 84.0,
+        "reason": "heavy system-level API usage"
+      }
+    ],
+    "evasion_signals": {
+      "evade_sleep_calls": 0,
+      "evade_sleep_total_ms": 0,
+      "evade_cpuid_calls": 0,
+      "evade_debugger_check": 0,
+      "evade_antidebug_calls": 1,
+      "evade_proc_enum": 1,
+      "evade_username_check": 0,
+      "evade_computername_check": 0,
+      "evade_vm_artifact_strings": 0,
+      "evade_lolbin_count": 1,
+      "evade_process_hollowing": 1,
+      "evade_injection_apis": 2,
+      "evade_timing_apis": 0,
+      "evade_nop_sled": 5,
+      "evade_memory_protect": 2,
+      "evade_virtual_alloc": 2,
+      "evade_score": 5
+    },
+    "mode": "dynamic",
+    "skipped": false
+  },
+  "17779098e34634b2e205945a52f7fe3c8c932b4b10c9226024a8a89e37d2883f": {
+    "dynamic_probability": 0.0041,
+    "top_features": [
+      {
+        "feature": "fs_files_written",
+        "impact": -1.5454,
+        "value": 0.0,
+        "reason": "files written to disk during execution"
+      },
+      {
+        "feature": "cat_filesystem",
+        "impact": -0.9231,
+        "value": 8.0,
+        "reason": "heavy filesystem access activity"
+      },
+      {
+        "feature": "evade_sleep_calls",
+        "impact": -0.8359,
+        "value": 0.0,
+        "reason": "sleep calls \u2014 sandbox timeout evasion"
+      },
+      {
+        "feature": "cat_system",
+        "impact": -0.7527,
+        "value": 132.0,
+        "reason": "heavy system-level API usage"
+      },
+      {
+        "feature": "evade_antidebug_calls",
+        "impact": -0.6455,
+        "value": 1.0,
+        "reason": "advanced anti-debugging techniques"
+      }
+    ],
+    "evasion_signals": {
+      "evade_sleep_calls": 0,
+      "evade_sleep_total_ms": 0,
+      "evade_cpuid_calls": 0,
+      "evade_debugger_check": 1,
+      "evade_antidebug_calls": 1,
+      "evade_proc_enum": 3,
+      "evade_username_check": 0,
+      "evade_computername_check": 0,
+      "evade_vm_artifact_strings": 0,
+      "evade_lolbin_count": 1,
+      "evade_process_hollowing": 1,
+      "evade_injection_apis": 28,
+      "evade_timing_apis": 0,
+      "evade_nop_sled": 6,
+      "evade_memory_protect": 33,
+      "evade_virtual_alloc": 26,
+      "evade_score": 6
+    },
+    "mode": "dynamic",
+    "skipped": false
+  },
+  "a575994803fbbcd829bf93a57422c73ab175c712d068c18eac34279f48840757": {
+    "dynamic_probability": 0.987,
+    "top_features": [
+      {
+        "feature": "evade_sleep_calls",
+        "impact": 1.2638,
+        "value": 4.0,
+        "reason": "sleep calls \u2014 sandbox timeout evasion"
+      },
+      {
+        "feature": "evade_antidebug_calls",
+        "impact": 0.7803,
+        "value": 0.0,
+        "reason": "advanced anti-debugging techniques"
+      },
+      {
+        "feature": "cape_payload_count",
+        "impact": 0.7361,
+        "value": 1.0,
+        "reason": "payloads extracted by CAPE"
+      },
+      {
+        "feature": "fs_files_written",
+        "impact": 0.4716,
+        "value": 2.0,
+        "reason": "files written to disk during execution"
+      },
+      {
+        "feature": "cmd_executed_count",
+        "impact": 0.4179,
+        "value": 1.0,
+        "reason": "shell commands executed"
+      }
+    ],
+    "evasion_signals": {
+      "evade_sleep_calls": 4,
+      "evade_sleep_total_ms": 0.0,
+      "evade_cpuid_calls": 0,
+      "evade_debugger_check": 1,
+      "evade_antidebug_calls": 0,
+      "evade_proc_enum": 2,
+      "evade_username_check": 0,
+      "evade_computername_check": 0,
+      "evade_vm_artifact_strings": 0,
+      "evade_lolbin_count": 0,
+      "evade_process_hollowing": 1,
+      "evade_injection_apis": 41,
+      "evade_timing_apis": 0,
+      "evade_nop_sled": 5,
+      "evade_memory_protect": 47,
+      "evade_virtual_alloc": 41,
+      "evade_score": 5
+    },
+    "mode": "dynamic",
+    "skipped": false
+  },
+  "d9fbcad42aaf846845c6c04550e5c010903112eedccd901c43c0a7a9be1bf2eb": {
+    "dynamic_probability": 0.9394,
+    "top_features": [
+      {
+        "feature": "evade_sleep_calls",
+        "impact": 1.0827,
+        "value": 344.0,
+        "reason": "sleep calls \u2014 sandbox timeout evasion"
+      },
+      {
+        "feature": "cat_com",
+        "impact": -0.8604,
+        "value": 123.0,
+        "reason": "COM object interaction observed"
+      },
+      {
+        "feature": "proc_max_depth",
+        "impact": 0.6571,
+        "value": 2.0,
+        "reason": "deep process tree \u2014 child processes spawned"
+      },
+      {
+        "feature": "cape_payload_count",
+        "impact": 0.6209,
+        "value": 3.0,
+        "reason": "payloads extracted by CAPE"
+      },
+      {
+        "feature": "evade_antidebug_calls",
+        "impact": -0.4588,
+        "value": 2.0,
+        "reason": "advanced anti-debugging techniques"
+      }
+    ],
+    "evasion_signals": {
+      "evade_sleep_calls": 344,
+      "evade_sleep_total_ms": 0.0,
+      "evade_cpuid_calls": 0,
+      "evade_debugger_check": 6,
+      "evade_antidebug_calls": 2,
+      "evade_proc_enum": 18,
+      "evade_username_check": 0,
+      "evade_computername_check": 1,
+      "evade_vm_artifact_strings": 0,
+      "evade_lolbin_count": 0,
+      "evade_process_hollowing": 1,
+      "evade_injection_apis": 1360,
+      "evade_timing_apis": 0,
+      "evade_nop_sled": 29,
+      "evade_memory_protect": 427,
+      "evade_virtual_alloc": 1330,
+      "evade_score": 7
+    },
+    "mode": "dynamic",
+    "skipped": false
+  },
+  "7e593969455a03083089f4e917a899e785dd7c527068861a877073cc67b2a0e8": {
+    "dynamic_probability": 0.0458,
+    "top_features": [
+      {
+        "feature": "cat_filesystem",
+        "impact": -1.1567,
+        "value": 5.0,
+        "reason": "heavy filesystem access activity"
+      },
+      {
+        "feature": "evade_antidebug_calls",
+        "impact": -0.9977,
+        "value": 1.0,
+        "reason": "advanced anti-debugging techniques"
+      },
+      {
+        "feature": "cat_system",
+        "impact": -0.7818,
+        "value": 74.0,
+        "reason": "heavy system-level API usage"
+      },
+      {
+        "feature": "evade_sleep_calls",
+        "impact": -0.7778,
+        "value": 0.0,
+        "reason": "sleep calls \u2014 sandbox timeout evasion"
+      },
+      {
+        "feature": "evade_memory_protect",
+        "impact": 0.6918,
+        "value": 11.0,
+        "reason": "memory protection changes \u2014 shellcode staging"
+      }
+    ],
+    "evasion_signals": {
+      "evade_sleep_calls": 0,
+      "evade_sleep_total_ms": 0,
+      "evade_cpuid_calls": 0,
+      "evade_debugger_check": 0,
+      "evade_antidebug_calls": 1,
+      "evade_proc_enum": 0,
+      "evade_username_check": 0,
+      "evade_computername_check": 0,
+      "evade_vm_artifact_strings": 0,
+      "evade_lolbin_count": 0,
+      "evade_process_hollowing": 0,
+      "evade_injection_apis": 1,
+      "evade_timing_apis": 0,
+      "evade_nop_sled": 5,
+      "evade_memory_protect": 11,
+      "evade_virtual_alloc": 1,
+      "evade_score": 2
+    },
+    "mode": "dynamic",
+    "skipped": false
+  }
+}

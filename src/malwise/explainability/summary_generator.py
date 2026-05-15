@@ -1,195 +1,322 @@
 """
-Summary Generation Module for Explainability Output.
+Summary Generation Module for Malwise Explainability.
 
-This module converts technical feature contributions into human-readable
-explanations and final summary paragraphs.
+Converts technical SHAP feature contributions into clear, human-readable
+security reports that are meaningful to both technical and non-technical users.
 """
 
-from malwise.explainability.feature_reason_mapper import get_feature_reason
+from malwise.explainability.feature_reason_mapper import (
+    get_feature_reason,
+    get_feature_display_name,
+)
 
 
-def generate_feature_sentences(top_features):
+# ─────────────────────────────────────────────────────────────────────────────
+# CONFIDENCE LEVEL  (security-appropriate thresholds)
+# ─────────────────────────────────────────────────────────────────────────────
+def _confidence_label(confidence: float) -> str:
     """
-    Convert top contributing features into readable explanation sentences.
-    
+    Map confidence to a security-appropriate label.
+    Thresholds are stricter than general ML because false negatives
+    (missed malware) have serious consequences.
+    """
+    if confidence >= 0.95:
+        return "very high"
+    elif confidence >= 0.80:
+        return "high"
+    elif confidence >= 0.65:
+        return "moderate"
+    elif confidence >= 0.50:
+        return "low"
+    else:
+        return "very low"
+
+
+def _risk_label(confidence: float, prediction: str) -> str:
+    """Return a risk statement appropriate for a security audience."""
+    if prediction.lower() == "malware":
+        if confidence >= 0.95:
+            return "This file poses a CRITICAL threat and should be quarantined immediately."
+        elif confidence >= 0.80:
+            return "This file poses a HIGH threat. Treat as malicious until proven otherwise."
+        elif confidence >= 0.65:
+            return "This file poses a MODERATE threat. Manual review is strongly recommended."
+        else:
+            return "This file poses a LOW-MODERATE threat. Flag for security analyst review."
+    else:
+        if confidence >= 0.80:
+            return "This file appears SAFE with high confidence."
+        elif confidence >= 0.65:
+            return "This file appears likely safe, but monitoring is recommended."
+        else:
+            return "The model leaned benign, but confidence is low. Proceed with caution."
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FEATURE DIRECTION
+# ─────────────────────────────────────────────────────────────────────────────
+def _direction_phrase(shap_value: float, prediction: str) -> str:
+    """
+    Generate a clear direction phrase that makes sense to non-technical users.
+    """
+    if prediction.lower() == "malware":
+        if shap_value > 0:
+            return "increased the malware score"
+        else:
+            return "reduced the malware score"
+    else:
+        if shap_value < 0:
+            return "increased the benign confidence"
+        else:
+            return "reduced the benign confidence"
+
+
+def _impact_label(abs_shap: float) -> str:
+    """Classify the magnitude of a feature's SHAP contribution."""
+    if abs_shap >= 1.5:
+        return "dominant"
+    elif abs_shap >= 0.8:
+        return "strong"
+    elif abs_shap >= 0.3:
+        return "moderate"
+    else:
+        return "minor"
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FEATURE SENTENCES
+# ─────────────────────────────────────────────────────────────────────────────
+def generate_feature_sentences(top_features: list, prediction: str = "malware") -> list:
+    """
+    Convert top SHAP features into readable, security-focused explanation sentences.
+
     Args:
-        top_features (list): List of feature dictionaries from shap_analyzer.
-                             Each dict has keys: feature, value, shap_value, abs_shap
-        
+        top_features: List of feature dicts (feature, value, shap_value, abs_shap)
+        prediction:   "malware" or "benign"
+
     Returns:
-        list: List of explanation sentences, one per feature
-        
-    Example output:
-        [
-            "The feature entropy (value: 7.5) had a high contribution toward the malware prediction. 
-             High entropy may indicate that the file is packed or obfuscated, which is common in malware to evade detection.",
-            ...
-        ]
+        List of explanation strings, one per feature.
     """
     sentences = []
-    
-    for i, feature_data in enumerate(top_features, 1):
-        feature_name = feature_data["feature"]
-        feature_value = feature_data["value"]
-        shap_value = feature_data["shap_value"]
-        
-        # Get the security explanation for this feature
-        reason = get_feature_reason(feature_name)
-        
-        # Create a descriptive sentence
-        direction = "towards malware" if shap_value > 0 else "towards benign"
+
+    for i, feat in enumerate(top_features, 1):
+        name        = feat["feature"]
+        value       = feat["value"]
+        shap_val    = feat["shap_value"]
+        abs_shap    = feat.get("abs_shap", abs(shap_val))
+
+        display     = get_feature_display_name(name)
+        reason      = get_feature_reason(name)
+        direction   = _direction_phrase(shap_val, prediction)
+        impact      = _impact_label(abs_shap)
+
+        # Format value meaningfully
+        if isinstance(value, float) and value == int(value):
+            value_str = str(int(value))
+        else:
+            value_str = f"{value:.4f}" if abs(value) < 10 else f"{value:.2f}"
 
         sentence = (
-            f"{i}. The feature '{feature_name}' (value: {feature_value:.2f}) contributed "
-            f"{direction} with SHAP value {shap_value:.4f}. {reason}"
+            f"{i}. [{impact.upper()} IMPACT] {display} = {value_str}\n"
+            f"   This feature {direction} (SHAP: {shap_val:+.4f}).\n"
+            f"   {reason}"
         )
-        
         sentences.append(sentence)
-    
+
     return sentences
 
 
-def generate_summary(prediction_label, confidence, top_features):
+# ─────────────────────────────────────────────────────────────────────────────
+# SUMMARY PARAGRAPH
+# ─────────────────────────────────────────────────────────────────────────────
+def generate_summary(prediction_label: str, confidence: float,
+                     top_features: list, decision_source: str = "dynamic",
+                     fused_score: float = None) -> str:
     """
-    Generate a final summary paragraph explaining the prediction.
-    
+    Generate a concise, human-readable summary of the detection decision.
+
     Args:
-        prediction_label (str): "malware" or "benign"
-        confidence (float): Confidence score (0.0 to 1.0)
-        top_features (list): List of top feature dictionaries
-        
+        prediction_label: "malware" or "benign"
+        confidence:       Model confidence score
+        top_features:     Top contributing features
+        decision_source:  "static", "dynamic", or "static_fallback"
+        fused_score:      Fused dynamic+evasion score if available
+
     Returns:
-        str: A human-readable summary paragraph
-        
-    Example output:
-        "The model classified this file as malware with high confidence (97%). 
-         The main reasons include high entropy, suspicious API imports, and writable-executable sections, 
-         all of which are common indicators of malicious PE files."
+        A human-readable summary paragraph.
     """
-    
-    # Confidence level description
-    if confidence >= 0.9:
-        confidence_desc = "very high"
-    elif confidence >= 0.75:
-        confidence_desc = "high"
-    elif confidence >= 0.6:
-        confidence_desc = "moderate"
-    elif confidence >= 0.4:
-        confidence_desc = "low"
+    conf_label  = _confidence_label(confidence)
+    risk_stmt   = _risk_label(confidence, prediction_label)
+    pct         = confidence * 100
+
+    # Source description
+    if decision_source == "static":
+        source_desc = "based on static analysis of the file's structure and characteristics"
+    elif decision_source in ("dynamic", "dynamic_fusion"):
+        source_desc = "based on behavioral analysis of the file running in a sandbox environment"
     else:
-        confidence_desc = "very low"
-    
-    # Extract feature names for summary
-    feature_names = [f["feature"] for f in top_features]
-    
-    # Format feature list with commas
-    if len(feature_names) == 1:
-        features_str = feature_names[0]
-    elif len(feature_names) == 2:
-        features_str = f"{feature_names[0]} and {feature_names[1]}"
+        source_desc = "based on static analysis (behavioral analysis was unavailable)"
+
+    # Top feature display names
+    names = [get_feature_display_name(f["feature"]) for f in top_features[:3]]
+    if len(names) == 1:
+        features_str = names[0]
+    elif len(names) == 2:
+        features_str = f"{names[0]} and {names[1]}"
     else:
-        features_str = ", ".join(feature_names[:-1]) + f", and {feature_names[-1]}"
-    
-    # Create the appropriate summary based on prediction
+        features_str = f"{names[0]}, {names[1]}, and {names[2]}"
+
     if prediction_label.lower() == "malware":
         summary = (
-            f"The model classified this file as MALWARE with {confidence_desc} confidence ({confidence*100:.1f}%). "
-            f"The main reasons include {features_str}, all of which are common indicators of malicious PE files "
-            f"and suggest capabilities for obfuscation, code injection, persistence, or suspicious behavior."
+            f"Malwise classified this file as MALWARE with {conf_label} confidence "
+            f"({pct:.1f}%), {source_desc}. "
+            f"{risk_stmt} "
+            f"The most influential indicators were {features_str}. "
         )
-    else:  # benign
+        if fused_score is not None:
+            summary += (
+                f"The combined behavioral and evasion risk score was "
+                f"{fused_score:.1%}. "
+            )
+        if decision_source in ("dynamic", "dynamic_fusion"):
+            summary += (
+                "Note: The static pre-screen did not flag this file, demonstrating "
+                "the value of behavioral sandbox analysis in detecting sophisticated threats "
+                "that evade signature-based detection."
+            )
+    else:
         summary = (
-            f"The model classified this file as BENIGN with {confidence_desc} confidence ({confidence*100:.1f}%). "
-            f"Key indicators include {features_str}, which contributed towards benign classification. "
+            f"Malwise classified this file as BENIGN with {conf_label} confidence "
+            f"({pct:.1f}%), {source_desc}. "
+            f"{risk_stmt} "
+            f"Key benign indicators include {features_str}. "
             f"These behaviors are consistent with normal application activity. "
-            f"However, continued monitoring is recommended as malware increasingly mimics benign behavior."
+            f"Continued monitoring is recommended as advanced malware increasingly "
+            f"mimics legitimate software behavior."
         )
-    
+
     return summary
 
 
-def generate_detailed_report(prediction_label, confidence, top_features):
+# ─────────────────────────────────────────────────────────────────────────────
+# FULL REPORT
+# ─────────────────────────────────────────────────────────────────────────────
+def generate_detailed_report(prediction_label: str, confidence: float,
+                              top_features: list, decision_source: str = "dynamic",
+                              fused_score: float = None) -> dict:
     """
-    Generate a detailed report with individual feature explanations + final summary.
-    
-    Args:
-        prediction_label (str): "malware" or "benign"
-        confidence (float): Confidence score
-        top_features (list): List of top feature dictionaries
-        
+    Generate a complete structured report.
+
     Returns:
-        dict: Dictionary containing:
-              - "feature_explanations": list of detailed sentences
-              - "summary": final summary paragraph
-              - "full_report": combined formatted report
+        dict with keys:
+          - feature_explanations: list of per-feature sentences
+          - summary: concise summary paragraph
+          - full_report: formatted text report
     """
-    
-    feature_sentences = generate_feature_sentences(top_features)
-    summary = generate_summary(prediction_label, confidence, top_features)
-    
-    # Create a formatted report
-    full_report = "=" * 70 + "\n"
-    full_report += f"MALWARE DETECTION ANALYSIS REPORT\n"
-    full_report += f"Prediction: {prediction_label.upper()}\n"
-    full_report += f"Confidence: {confidence*100:.1f}%\n"
+    feature_sentences = generate_feature_sentences(top_features, prediction_label)
+    summary = generate_summary(
+        prediction_label, confidence, top_features,
+        decision_source=decision_source, fused_score=fused_score
+    )
+    conf_label = _confidence_label(confidence)
+
+    full_report  = "=" * 70 + "\n"
+    full_report += "MALWISE THREAT ANALYSIS REPORT\n"
+    full_report += "=" * 70 + "\n"
+    full_report += f"Verdict    : {prediction_label.upper()}\n"
+    full_report += f"Confidence : {confidence * 100:.1f}% ({conf_label})\n"
+    full_report += f"Source     : {decision_source}\n"
+    if fused_score is not None:
+        full_report += f"Fused Score: {fused_score:.1%}\n"
     full_report += "=" * 70 + "\n\n"
-    
-    full_report += "TOP CONTRIBUTING FEATURES:\n"
+
+    full_report += "TOP CONTRIBUTING INDICATORS\n"
     full_report += "-" * 70 + "\n"
     for sentence in feature_sentences:
         full_report += sentence + "\n\n"
-    
+
     full_report += "-" * 70 + "\n"
-    full_report += "SUMMARY:\n"
+    full_report += "SUMMARY\n"
+    full_report += "-" * 70 + "\n"
     full_report += summary + "\n"
     full_report += "=" * 70 + "\n"
-    
+
     return {
         "feature_explanations": feature_sentences,
-        "summary": summary,
-        "full_report": full_report
+        "summary":              summary,
+        "full_report":          full_report,
     }
 
 
-def get_suggestions_based_on_prediction(prediction_label, confidence):
+# ─────────────────────────────────────────────────────────────────────────────
+# RECOMMENDATIONS
+# ─────────────────────────────────────────────────────────────────────────────
+def get_suggestions_based_on_prediction(prediction_label: str,
+                                         confidence: float) -> list:
     """
-    Generate recommended actions based on the detection result.
-    
-    Args:
-        prediction_label (str): "malware" or "benign"
-        confidence (float): Confidence score
-        
-    Returns:
-        list: List of recommended actions
+    Generate prioritised, actionable recommendations based on verdict and confidence.
     """
-    
     suggestions = []
-    
+
     if prediction_label.lower() == "malware":
-        suggestions.append("[!] QUARANTINE: Move the file to quarantine immediately.")
-        
-        if confidence >= 0.9:
-            suggestions.append("[CRITICAL] HIGH CONFIDENCE: This is very likely malware. Take immediate action.")
-        elif confidence >= 0.75:
-            suggestions.append("[WARNING] MODERATE-HIGH CONFIDENCE: Treat as malware and isolate.")
+        suggestions.append(
+            "[IMMEDIATE] Quarantine this file — move it to an isolated location "
+            "and prevent further execution."
+        )
+        if confidence >= 0.95:
+            suggestions.append(
+                "[CRITICAL] Very high confidence detection. Do not execute under any "
+                "circumstances. Treat as confirmed malware."
+            )
+        elif confidence >= 0.80:
+            suggestions.append(
+                "[HIGH] High confidence detection. Isolate the affected system and "
+                "begin incident response procedures."
+            )
+        elif confidence >= 0.65:
+            suggestions.append(
+                "[MODERATE] Moderate confidence. Escalate to a security analyst for "
+                "manual review before taking further action."
+            )
         else:
-            suggestions.append("[CAUTION] LOWER CONFIDENCE: Flag for manual review by security analyst.")
-            
-        suggestions.append("[*] SUBMIT: Consider submitting to VirusTotal or similar service for confirmation.")
-        suggestions.append("[+] ANALYZE: Perform deeper dynamic analysis in a sandbox environment.")
-        suggestions.append("[#] REPORT: Log the incident for threat intelligence tracking.")
-        
-    else:  # benign
-        suggestions.append("[OK] ALLOW: File appears to be legitimate.")
-        
-        if confidence >= 0.9:
-            suggestions.append("[+] HIGH CONFIDENCE: Safe to execute.")
-        elif confidence >= 0.75:
-            suggestions.append("[+] MODERATE-HIGH CONFIDENCE: Likely safe, but monitor for anomalies.")
+            suggestions.append(
+                "[CAUTION] Lower confidence detection. Treat with suspicion and submit "
+                "for analyst review — do not run on production systems."
+            )
+        suggestions.append(
+            "[VERIFY] Submit the file hash to VirusTotal or your threat intelligence "
+            "platform for cross-validation."
+        )
+        suggestions.append(
+            "[INVESTIGATE] Check if the file was executed previously. If so, initiate "
+            "full forensic investigation of the affected system."
+        )
+        suggestions.append(
+            "[REPORT] Log this detection for threat intelligence and update your "
+            "indicators of compromise (IoC) database."
+        )
+    else:
+        if confidence >= 0.80:
+            suggestions.append(
+                "[SAFE] File classified as benign with high confidence. Safe to allow."
+            )
+        elif confidence >= 0.65:
+            suggestions.append(
+                "[LIKELY SAFE] File appears benign but confidence is moderate. "
+                "Allow with monitoring."
+            )
         else:
-            suggestions.append("[!] LOWER CONFIDENCE: Allow execution but monitor system behavior closely.")
-            
-        suggestions.append("[*] MONITOR: Continue monitoring the process for unusual behavior.")
-        suggestions.append("[=] WHITELIST: Consider adding to trusted software list if recurring.")
-    
+            suggestions.append(
+                "[UNCERTAIN] Low-confidence benign classification. Exercise caution "
+                "and monitor closely if executed."
+            )
+        suggestions.append(
+            "[MONITOR] Continue monitoring process behavior after execution for "
+            "any anomalous activity."
+        )
+        suggestions.append(
+            "[WHITELIST] If this file recurs frequently and is confirmed legitimate, "
+            "consider adding it to your allowlist to reduce future scan overhead."
+        )
+
     return suggestions

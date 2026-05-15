@@ -5,9 +5,7 @@ let mainWindow = null;
 
 // Backend URL
 // Change only this value when TryCloudflare gives a new URL.
-const API_BASE_URL =
-  process.env.MALWISE_API_BASE_URL ||
-  "https://smilies-postage-magazines-differences.trycloudflare.com";
+const API_BASE_URL = "http://localhost:8000";
 
 function createWindow() {
   mainWindow = new BrowserWindow({

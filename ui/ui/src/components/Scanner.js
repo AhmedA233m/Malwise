@@ -15,7 +15,7 @@ import {
 
 const { malwiseApi } = window;
 
-const DEFAULT_API_BASE_URL = "http://localhost:8000";
+const DEFAULT_API_BASE_URL = "https://api.malwise.org";
 
 export function Scanner({ colors, addToHistory }) {
   const [apiBaseUrl, setApiBaseUrl] = useState(DEFAULT_API_BASE_URL);
@@ -115,41 +115,73 @@ export function Scanner({ colors, addToHistory }) {
     setProgress(10);
 
     try {
-      console.log("API URL:", apiBaseUrl);
-      console.log("Selected file:", selectedFile);
-
       const formData = buildFormData();
 
-      setProgress(20);
-
+      // STEP 1: Upload file → get analysis_id
       const uploadResponse = await axios.post(
         `${apiBaseUrl}/analyze`,
-        formData,
-        {
-          timeout: 600000,
-          maxContentLength: Infinity,
-          maxBodyLength: Infinity,
-        }
+        formData
       );
 
       const analysisId = uploadResponse.data.analysis_id;
 
       if (!analysisId) {
-        throw new Error("Backend did not return an analysis ID");
+        throw new Error("Backend did not return analysis ID");
       }
 
-      setProgress(70);
+      console.log("Analysis started:", analysisId);
 
-      const resultResponse = await axios.get(
-        `${apiBaseUrl}/result/${analysisId}`,
-        {
-          timeout: 60000,
+      setProgress(20);
+
+      // STEP 2: Poll status
+      let status = "queued";
+      let attempts = 0;
+
+      const pollInterval = 3000; // 3 seconds
+      const maxAttempts = 200; // ~10 minutes
+
+      while (attempts < maxAttempts) {
+        const statusResponse = await axios.get(
+          `${apiBaseUrl}/status/${analysisId}`
+        );
+
+        const statusData = statusResponse.data;
+
+        status = statusData.status;
+
+        console.log("Status:", statusData);
+
+        // Update progress dynamically
+        if (statusData.progress) {
+          setProgress(statusData.progress);
         }
-      );
+
+        if (status === "completed") {
+          break;
+        }
+
+        if (status === "failed") {
+          throw new Error(statusData.error || "Analysis failed");
+        }
+
+        // Wait before next poll
+        await new Promise((resolve) => setTimeout(resolve, pollInterval));
+        attempts++;
+      }
+
+      if (status !== "completed") {
+        throw new Error("Analysis timeout");
+      }
 
       setProgress(90);
 
+      // STEP 3: Get final result
+      const resultResponse = await axios.get(
+        `${apiBaseUrl}/result/${analysisId}`
+      );
+
       const result = resultResponse.data;
+
       const detectionResult = result.detection_result || {};
       const explanation = result.unified_explanation || {};
 
@@ -181,6 +213,9 @@ export function Scanner({ colors, addToHistory }) {
         topFactors: explanation.top_factors || [],
         recommendations: explanation.recommendations || [],
         fullResult: result,
+        // Evasion warning — does NOT change verdict, flags sandbox evasion behavior
+        evasionWarning: explanation.evasion_warning || false,
+        evasionWarningMsg: explanation.evasion_warning_msg || null,
       };
 
       setProgress(100);
@@ -190,17 +225,14 @@ export function Scanner({ colors, addToHistory }) {
         addToHistory(formattedResult);
       }
     } catch (error) {
-      console.error("Full scan error:", error);
+      console.error("Scan error:", error);
 
-      let errorMessage = "Unknown error occurred during analysis";
+      let errorMessage = "Unknown error occurred";
 
       if (error.response?.data?.detail) {
         errorMessage = error.response.data.detail;
-      } else if (error.message?.includes("Network Error")) {
-        errorMessage = `Network connectivity issue. Check this URL in browser: ${apiBaseUrl}/health`;
       } else if (error.message?.includes("timeout")) {
-        errorMessage =
-          "Analysis timed out. CAPE analysis may still be running or the file may be too large.";
+        errorMessage = "Analysis took too long (CAPE delay)";
       } else if (error.message) {
         errorMessage = error.message;
       }
@@ -461,6 +493,20 @@ export function Scanner({ colors, addToHistory }) {
               </div>
             </div>
           </div>
+
+          {scanResult.evasionWarning && (
+            <div className="border border-yellow-500/60 bg-yellow-500/10 p-4 flex items-start gap-4">
+              <AlertCircle className="w-5 h-5 text-yellow-500 flex-shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-bold text-yellow-400 mb-1">
+                  ⚠️ SANDBOX EVASION DETECTED
+                </p>
+                <p className="text-sm text-yellow-200/80">
+                  {scanResult.evasionWarningMsg}
+                </p>
+              </div>
+            </div>
+          )}
 
           <div className={`border ${colors.border} p-6 grid grid-cols-2 gap-4`}>
             <div>

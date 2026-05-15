@@ -1,0 +1,52 @@
+{
+  "8cde6048": {
+    "status": "completed",
+    "stage": "completed",
+    "file_name": "07d689abb9d48c5054de00775b1cb6fa0f84c26784fbfdbbe3a1da5d7ff16665.exe",
+    "file_size": 3228432,
+    "message": "Analysis completed successfully",
+    "progress": 100,
+    "completed_at": "2026-05-15T18:37:34.037785",
+    "cache_hit": false
+  },
+  "061f4bb0": {
+    "status": "completed",
+    "stage": "completed",
+    "file_name": "17779098e34634b2e205945a52f7fe3c8c932b4b10c9226024a8a89e37d2883f.exe",
+    "file_size": 2612224,
+    "message": "Analysis completed successfully",
+    "progress": 100,
+    "completed_at": "2026-05-15T18:44:06.185021",
+    "cache_hit": false
+  },
+  "4ad95ed5": {
+    "status": "completed",
+    "stage": "completed",
+    "file_name": "VirusShare_6ffd47c36eec503bede67c41da996c1a",
+    "file_size": 351314,
+    "message": "Analysis completed successfully",
+    "progress": 100,
+    "completed_at": "2026-05-15T18:53:35.528760",
+    "cache_hit": false
+  },
+  "64053963": {
+    "status": "completed",
+    "stage": "completed",
+    "file_name": "d9fbcad42aaf846845c6c04550e5c010903112eedccd901c43c0a7a9be1bf2eb.exe",
+    "file_size": 312528,
+    "message": "Analysis completed successfully",
+    "progress": 100,
+    "completed_at": "2026-05-15T19:01:22.969211",
+    "cache_hit": false
+  },
+  "eedc6189": {
+    "status": "completed",
+    "stage": "completed",
+    "file_name": "2226_doskey.exe",
+    "file_size": 45056,
+    "message": "Analysis completed successfully",
+    "progress": 100,
+    "completed_at": "2026-05-15T19:08:24.083368",
+    "cache_hit": false
+  }
+}

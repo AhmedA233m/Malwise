@@ -1,332 +1,301 @@
-import os
-import csv
+"""
+build_dynamic_dataset.py  —  Malwise Dynamic Dataset Builder
+=============================================================
+Reads all accepted report.json files from the curator output directory,
+extracts 55 behavioral features from each using cape_feature_extractor.py,
+and writes the final training CSV to data/processed/dynamic_dataset.csv.
+
+This script is run ONCE after batch_curator.py finishes collecting reports.
+It is NOT part of the runtime pipeline.
+
+Input layout (produced by batch_curator.py)
+-------------------------------------------
+  data/curator_output/
+      reports/
+          benign/   <sha256>.json   ← accepted benign reports
+          malware/  <sha256>.json   ← accepted malware reports
+
+Output
+------
+  data/processed/dynamic_dataset.csv
+      columns: sha256, label, + 55 feature columns
+      label:   0 = benign, 1 = malware
+
+Usage
+-----
+  python build_dynamic_dataset.py
+
+  Optional flags:
+    --reports-dir  PATH   override curator output reports directory
+    --output       PATH   override output CSV path
+    --verify              print summary statistics after building
+"""
+
+import argparse
+import json
+import sys
+import traceback
 from pathlib import Path
-from collections import Counter
 
 import pandas as pd
 
+# ---------------------------------------------------------------------------
+# Path setup — resolve relative to this file's location
+# ---------------------------------------------------------------------------
+THIS_FILE   = Path(__file__).resolve()
+# src/malwise/dynamic_analysis/build_dynamic_dataset.py
+# → src/malwise/ → src/ → project root
+PROJECT_ROOT = THIS_FILE.parent.parent.parent
+
+# Default paths
+DEFAULT_REPORTS_DIR = PROJECT_ROOT / "data" / "curator_output" / "reports"
+DEFAULT_OUTPUT_CSV  = PROJECT_ROOT / "data" / "processed" / "dynamic_dataset.csv"
+
+# ---------------------------------------------------------------------------
+# Import the shared feature extractor
+# ---------------------------------------------------------------------------
 try:
-    from bson import decode_file_iter
+    from cape_feature_extractor import (
+        extract_features,
+        FEATURE_NAMES,
+    )
 except ImportError:
-    print("[ERROR] Missing bson package.")
-    print("Install inside venv with: pip install pymongo")
-    raise
-
-# =========================================================
-# PATHS
-# =========================================================
-CURRENT_FILE = Path(__file__).resolve()
-PROJECT_ROOT = CURRENT_FILE.parent.parent
-
-DATASET_ROOT = PROJECT_ROOT / "data" / "raw" / "dynamic_dataset"
-BENIGN_DIR = DATASET_ROOT / "benign"
-MALWARE_DIR = DATASET_ROOT / "malware"
-
-ARTIFACT_CSV = PROJECT_ROOT / "logs" / "dynamic_feature_dataset.csv"
-
-OUTPUT_DIR = PROJECT_ROOT / "data" / "processed"
-OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-
-OUTPUT_CSV = OUTPUT_DIR / "dynamic_behavior_features.csv"
-SUMMARY_TXT = PROJECT_ROOT / "logs" / "dynamic_behavior_features_summary.txt"
-
-# =========================================================
-# CATEGORIES DISCOVERED FROM YOUR BSON LOGS
-# =========================================================
-DISCOVERED_CATEGORIES = [
-    "system",
-    "process",
-    "registry",
-    "filesystem",
-    "misc",
-    "threading",
-    "__notification__",
-    "synchronization",
-    "device",
-    "hooking",
-    "network",
-    "crypto",
-    "com",
-    "windows",
-    "services",
-]
-
-# safer column names
-CATEGORY_TO_COLUMN = {
-    "system": "cat_system",
-    "process": "cat_process",
-    "registry": "cat_registry",
-    "filesystem": "cat_filesystem",
-    "misc": "cat_misc",
-    "threading": "cat_threading",
-    "__notification__": "cat_notification",
-    "synchronization": "cat_synchronization",
-    "device": "cat_device",
-    "hooking": "cat_hooking",
-    "network": "cat_network",
-    "crypto": "cat_crypto",
-    "com": "cat_com",
-    "windows": "cat_windows",
-    "services": "cat_services",
-}
-
-# =========================================================
-# HELPERS
-# =========================================================
-def find_bson_files(sample_path: Path):
-    matches = []
-    for root, _, files in os.walk(sample_path):
-        for file in files:
-            if file.lower().endswith(".bson"):
-                matches.append(Path(root) / file)
-    return sorted(matches)
+    # Allow running from project root too
+    sys.path.insert(0, str(THIS_FILE.parent))
+    from cape_feature_extractor import extract_features, FEATURE_NAMES
 
 
-def extract_category_counts_from_sample(sample_path: Path):
+# ---------------------------------------------------------------------------
+# Core builder
+# ---------------------------------------------------------------------------
+
+def build_dataset(
+    reports_dir: Path,
+    output_csv: Path,
+    verify: bool = True,
+) -> pd.DataFrame:
     """
-    Parse all .bson files in one sample and count category field occurrences.
+    Extract features from all reports and write dynamic_dataset.csv.
+
+    Parameters
+    ----------
+    reports_dir : Path
+        Directory containing benign/ and malware/ subdirectories.
+    output_csv : Path
+        Destination CSV path.
+    verify : bool
+        Print summary statistics after building.
+
+    Returns
+    -------
+    pd.DataFrame
+        The assembled dataset.
     """
-    category_counts = Counter()
-    total_bson_docs = 0
-    bson_file_count = 0
-    bad_bson_files = 0
+    benign_dir  = reports_dir / "benign"
+    malware_dir = reports_dir / "malware"
 
-    bson_files = find_bson_files(sample_path)
+    # ── Validate ──────────────────────────────────────────────────────────────
+    if not reports_dir.exists():
+        print(f"[ERROR] Reports directory not found: {reports_dir}")
+        print("  Run batch_curator.py first to collect reports.")
+        sys.exit(1)
 
-    for bson_path in bson_files:
-        bson_file_count += 1
+    benign_reports  = sorted(benign_dir.glob("*.json"))  if benign_dir.exists()  else []
+    malware_reports = sorted(malware_dir.glob("*.json")) if malware_dir.exists() else []
+
+    if not benign_reports and not malware_reports:
+        print(f"[ERROR] No .json reports found in {reports_dir}")
+        sys.exit(1)
+
+    print(f"[INFO] Reports found:")
+    print(f"  Benign  : {len(benign_reports)}")
+    print(f"  Malware : {len(malware_reports)}")
+    print(f"  Total   : {len(benign_reports) + len(malware_reports)}")
+    print()
+
+    # ── Process each report ───────────────────────────────────────────────────
+    rows          = []
+    errors        = []
+    total         = len(benign_reports) + len(malware_reports)
+    processed     = 0
+
+    all_reports = (
+        [(p, "benign",  0) for p in benign_reports] +
+        [(p, "malware", 1) for p in malware_reports]
+    )
+
+    for report_path, label_str, label_int in all_reports:
+        processed += 1
+        sha256 = report_path.stem   # filename is the sha256 hash
+
         try:
-            with open(bson_path, "rb") as f:
-                for doc in decode_file_iter(f):
-                    total_bson_docs += 1
-                    category = doc.get("category")
-                    if category is not None:
-                        category_counts[str(category)] += 1
-        except Exception:
-            bad_bson_files += 1
+            with open(report_path, errors="replace") as f:
+                report = json.load(f)
+        except json.JSONDecodeError as e:
+            print(f"  [SKIP] {sha256[:16]}... — JSON parse error: {e}")
+            errors.append((sha256, str(e)))
+            continue
+        except Exception as e:
+            print(f"  [SKIP] {sha256[:16]}... — read error: {e}")
+            errors.append((sha256, str(e)))
+            continue
 
-    return {
-        "bson_file_count_parsed": bson_file_count,
-        "total_bson_docs": total_bson_docs,
-        "bad_bson_files": bad_bson_files,
-        "category_counts": category_counts,
-    }
+        try:
+            features = extract_features(report)
+        except Exception as e:
+            print(f"  [SKIP] {sha256[:16]}... — feature extraction failed: {e}")
+            print(f"         {traceback.format_exc()}")
+            errors.append((sha256, str(e)))
+            continue
+
+        row = {
+            "sha256": sha256,
+            "label":  label_int,
+            **features,
+        }
+        rows.append(row)
+
+        # Progress indicator every 50 samples
+        if processed % 50 == 0 or processed == total:
+            b_done = sum(1 for r in rows if r["label"] == 0)
+            m_done = sum(1 for r in rows if r["label"] == 1)
+            print(f"  [{processed}/{total}] benign={b_done}  malware={m_done}  "
+                  f"errors={len(errors)}")
+
+    if not rows:
+        print("[ERROR] No rows extracted — all reports failed.")
+        sys.exit(1)
+
+    # ── Assemble DataFrame ────────────────────────────────────────────────────
+    # Column order: sha256, label, then features in canonical order
+    col_order = ["sha256", "label"] + FEATURE_NAMES
+    df = pd.DataFrame(rows, columns=col_order)
+
+    # Sanity: all feature columns should be numeric
+    for col in FEATURE_NAMES:
+        df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0)
+
+    # ── Save ──────────────────────────────────────────────────────────────────
+    output_csv.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(output_csv, index=False)
+    print(f"\n[SAVED] {output_csv}")
+    print(f"        Shape: {df.shape[0]} rows × {df.shape[1]} columns")
+
+    # ── Verify ────────────────────────────────────────────────────────────────
+    if verify:
+        _print_verification(df, errors)
+
+    return df
 
 
-def collect_sample_dirs(class_dir: Path):
-    if not class_dir.exists():
-        return []
-    return sorted([x for x in class_dir.iterdir() if x.is_dir()], key=lambda x: x.name)
+def _print_verification(df: pd.DataFrame, errors: list):
+    """Print dataset summary statistics for quick sanity checking."""
+    benign  = df[df["label"] == 0]
+    malware = df[df["label"] == 1]
 
+    print("\n" + "=" * 60)
+    print("  DATASET VERIFICATION")
+    print("=" * 60)
 
-# =========================================================
-# MAIN
-# =========================================================
-def main():
-    print("[INFO] Loading artifact feature dataset...")
-    artifact_df = pd.read_csv(ARTIFACT_CSV)
+    print(f"\n  Label distribution:")
+    print(f"    Benign  (0): {len(benign):>5}  ({100*len(benign)/len(df):.1f}%)")
+    print(f"    Malware (1): {len(malware):>5}  ({100*len(malware)/len(df):.1f}%)")
+    print(f"    Total      : {len(df):>5}")
+    print(f"    Errors     : {len(errors):>5}  (skipped)")
 
-    # Use sample_name as key
-    artifact_map = {}
-    for _, row in artifact_df.iterrows():
-        artifact_map[row["sample_name"]] = row.to_dict()
+    print(f"\n  Missing values: {df[FEATURE_NAMES].isnull().sum().sum()}")
+    print(f"  Feature columns: {len(FEATURE_NAMES)}")
 
-    print(f"[INFO] Artifact rows loaded: {len(artifact_map)}")
-
-    all_rows = []
-
-    total_samples = 0
-    samples_with_bson = 0
-    total_bson_docs_global = 0
-    total_bad_bson_files = 0
-    global_category_counter = Counter()
-
-    for class_label, class_dir in [("benign", BENIGN_DIR), ("malware", MALWARE_DIR)]:
-        sample_dirs = collect_sample_dirs(class_dir)
-        print(f"[INFO] Found {len(sample_dirs)} {class_label} samples")
-
-        for idx, sample_dir in enumerate(sample_dirs, start=1):
-            total_samples += 1
-            sample_name = sample_dir.name
-
-            parsed = extract_category_counts_from_sample(sample_dir)
-            category_counts = parsed["category_counts"]
-
-            if parsed["bson_file_count_parsed"] > 0:
-                samples_with_bson += 1
-
-            total_bson_docs_global += parsed["total_bson_docs"]
-            total_bad_bson_files += parsed["bad_bson_files"]
-            global_category_counter.update(category_counts)
-
-            # start with identifiers
-            row = {
-                "sample_name": sample_name,
-                "class": class_label,
-                "has_behavior_log": 1 if parsed["bson_file_count_parsed"] > 0 else 0,
-                "bson_file_count_parsed": parsed["bson_file_count_parsed"],
-                "total_bson_docs": parsed["total_bson_docs"],
-                "bad_bson_files": parsed["bad_bson_files"],
-            }
-
-            # add discovered category counts
-            for category in DISCOVERED_CATEGORIES:
-                col = CATEGORY_TO_COLUMN[category]
-                row[col] = category_counts.get(category, 0)
-
-            # add "other category" count in case unseen categories exist
-            known_total = sum(category_counts.get(cat, 0) for cat in DISCOVERED_CATEGORIES)
-            row["cat_other"] = sum(category_counts.values()) - known_total
-
-            # merge selected artifact features from previous CSV if available
-            artifact_row = artifact_map.get(sample_name)
-            if artifact_row is not None:
-                artifact_columns_to_keep = [
-                    "total_recursive_files",
-                    "aux_file_count",
-                    "CAPE_file_count",
-                    "debugger_file_count",
-                    "files_file_count",
-                    "logs_file_count",
-                    "procdump_file_count",
-                    "count_.bson",
-                    "count_.json",
-                    "count_.log",
-                    "count_[no_ext]",
-                    "has_file_analysis_log",
-                    "has_file_cuckoo_log",
-                    "has_file_files_json",
-                ]
-
-                for col in artifact_columns_to_keep:
-                    row[col] = artifact_row.get(col, 0)
-            else:
-                # fallback zeros if missing
-                fallback_cols = [
-                    "total_recursive_files",
-                    "aux_file_count",
-                    "CAPE_file_count",
-                    "debugger_file_count",
-                    "files_file_count",
-                    "logs_file_count",
-                    "procdump_file_count",
-                    "count_.bson",
-                    "count_.json",
-                    "count_.log",
-                    "count_[no_ext]",
-                    "has_file_analysis_log",
-                    "has_file_cuckoo_log",
-                    "has_file_files_json",
-                ]
-                for col in fallback_cols:
-                    row[col] = 0
-
-            all_rows.append(row)
-
-            if idx % 100 == 0:
-                print(f"[INFO] Processed {idx} {class_label} samples...")
-
-    # =========================================================
-    # SAVE DATASET
-    # =========================================================
-    df = pd.DataFrame(all_rows)
-
-    # Put columns in clean order
-    ordered_cols = [
-        "sample_name",
-        "class",
-        "has_behavior_log",
-        "bson_file_count_parsed",
-        "total_bson_docs",
-        "bad_bson_files",
-        "cat_system",
-        "cat_process",
-        "cat_registry",
-        "cat_filesystem",
-        "cat_misc",
-        "cat_threading",
-        "cat_notification",
-        "cat_synchronization",
-        "cat_device",
-        "cat_hooking",
-        "cat_network",
-        "cat_crypto",
-        "cat_com",
-        "cat_windows",
-        "cat_services",
-        "cat_other",
-        "total_recursive_files",
-        "aux_file_count",
-        "CAPE_file_count",
-        "debugger_file_count",
-        "files_file_count",
-        "logs_file_count",
-        "procdump_file_count",
-        "count_.bson",
-        "count_.json",
-        "count_.log",
-        "count_[no_ext]",
-        "has_file_analysis_log",
-        "has_file_cuckoo_log",
-        "has_file_files_json",
+    print(f"\n  Key feature means by class:")
+    key_features = [
+        "api_total_calls", "api_unique_calls", "proc_count",
+        "proc_max_depth", "evade_score", "evade_injection_apis",
+        "evade_sleep_calls", "malscore", "sig_count", "net_dns_count",
     ]
+    print(f"    {'Feature':<30} {'Benign':>10} {'Malware':>10}")
+    print(f"    {'-'*50}")
+    for feat in key_features:
+        if feat in df.columns:
+            b_mean = benign[feat].mean()
+            m_mean = malware[feat].mean()
+            print(f"    {feat:<30} {b_mean:>10.2f} {m_mean:>10.2f}")
 
-    df = df[ordered_cols]
-    df.to_csv(OUTPUT_CSV, index=False)
+    print(f"\n  Evasion score distribution:")
+    for label_str, subset in [("Benign", benign), ("Malware", malware)]:
+        counts = subset["evade_score"].value_counts().sort_index()
+        top5   = counts.head(6)
+        print(f"    {label_str}:")
+        for score, count in top5.items():
+            bar = "█" * min(int(count / max(len(subset), 1) * 40), 40)
+            print(f"      evade_score={int(score):>2}: {count:>4}  {bar}")
 
-    # =========================================================
-    # SAVE SUMMARY
-    # =========================================================
-    benign_count = (df["class"] == "benign").sum()
-    malware_count = (df["class"] == "malware").sum()
+    print(f"\n  Samples with zero API calls (dead reports):")
+    dead_b = (benign["api_total_calls"] == 0).sum()
+    dead_m = (malware["api_total_calls"] == 0).sum()
+    print(f"    Benign  dead: {dead_b}")
+    print(f"    Malware dead: {dead_m}")
+    if dead_b + dead_m > 0:
+        print(f"    WARNING: {dead_b + dead_m} dead reports slipped through the gate.")
+        print(f"             These should be removed before training.")
 
-    with open(SUMMARY_TXT, "w", encoding="utf-8") as f:
-        f.write("=====================================================\n")
-        f.write("DYNAMIC BEHAVIOR FEATURE DATASET SUMMARY\n")
-        f.write("=====================================================\n\n")
+    print("\n" + "=" * 60)
 
-        f.write(f"Total samples: {total_samples}\n")
-        f.write(f"Benign samples: {benign_count}\n")
-        f.write(f"Malware samples: {malware_count}\n")
-        f.write(f"Samples with BSON/behavior logs: {samples_with_bson}\n")
-        f.write(f"Total BSON documents parsed: {total_bson_docs_global}\n")
-        f.write(f"Total bad BSON files: {total_bad_bson_files}\n\n")
+    # Warn about class imbalance
+    ratio = len(malware) / max(len(benign), 1)
+    if ratio > 3:
+        print(f"\n  WARNING: Class ratio is {ratio:.1f}:1 (malware:benign).")
+        print(f"           Consider SMOTE or higher scale_pos_weight in training.")
+    else:
+        print(f"\n  Class ratio: {ratio:.1f}:1 — manageable with class weighting.")
 
-        f.write("---------- CATEGORY TOTAL COUNTS ----------\n")
-        for cat, count in global_category_counter.most_common():
-            f.write(f"{cat}: {count}\n")
+    print()
 
-        f.write("\n---------- DATASET COLUMNS ----------\n")
-        for col in df.columns:
-            f.write(f"{col}\n")
 
-        f.write("\n---------- NON-ZERO SAMPLE COUNTS PER CATEGORY COLUMN ----------\n")
-        category_cols = [CATEGORY_TO_COLUMN[c] for c in DISCOVERED_CATEGORIES] + ["cat_other"]
-        for col in category_cols:
-            nonzero = int((df[col] > 0).sum())
-            f.write(f"{col}: {nonzero}/{total_samples}\n")
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
 
-        f.write("\n---------- AVERAGE VALUES OF MAIN FEATURES ----------\n")
-        main_numeric_cols = [
-            "bson_file_count_parsed",
-            "total_bson_docs",
-            "cat_system",
-            "cat_process",
-            "cat_registry",
-            "cat_filesystem",
-            "cat_network",
-            "cat_services",
-            "files_file_count",
-            "logs_file_count",
-            "procdump_file_count",
-            "CAPE_file_count",
-        ]
-        for col in main_numeric_cols:
-            f.write(f"{col}: {df[col].mean():.4f}\n")
+def main():
+    parser = argparse.ArgumentParser(
+        description="Build dynamic_dataset.csv from accepted CAPE reports."
+    )
+    parser.add_argument(
+        "--reports-dir",
+        type=Path,
+        default=DEFAULT_REPORTS_DIR,
+        help=f"Directory containing benign/ and malware/ subdirs "
+             f"(default: {DEFAULT_REPORTS_DIR})",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=DEFAULT_OUTPUT_CSV,
+        help=f"Output CSV path (default: {DEFAULT_OUTPUT_CSV})",
+    )
+    parser.add_argument(
+        "--verify",
+        action="store_true",
+        default=True,
+        help="Print verification statistics after building (default: True)",
+    )
+    args = parser.parse_args()
 
-    print("\n[DONE] Dynamic behavior feature dataset created successfully.")
-    print(f"[SAVED] Dataset: {OUTPUT_CSV}")
-    print(f"[SAVED] Summary: {SUMMARY_TXT}")
+    print("=" * 60)
+    print("  Malwise Dynamic Dataset Builder")
+    print("=" * 60)
+    print(f"  Reports dir : {args.reports_dir}")
+    print(f"  Output CSV  : {args.output}")
+    print("=" * 60)
+    print()
+
+    build_dataset(
+        reports_dir=args.reports_dir,
+        output_csv=args.output,
+        verify=args.verify,
+    )
+
+    print("  Next step → run train_dynamic_model.py")
+    print()
 
 
 if __name__ == "__main__":

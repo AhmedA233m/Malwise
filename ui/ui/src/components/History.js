@@ -54,7 +54,14 @@ export function History({ colors, history, deleteHistoryItems, clearHistory }) {
             : analysis.created_at
             ? new Date(analysis.created_at).toLocaleString()
             : "N/A",
-          status: analysis.prediction === "benign" ? "benign" : "malicious",
+          status:
+            analysis.status === "completed"
+              ? analysis.prediction === "benign"
+                ? "benign"
+                : "malicious"
+              : analysis.status || "unknown",
+          stage: analysis.stage || "N/A",
+          message: analysis.message || "",
           confidence: analysis.confidence
             ? Math.round(analysis.confidence * 100)
             : 0,
@@ -321,15 +328,31 @@ export function History({ colors, history, deleteHistoryItems, clearHistory }) {
                     <CheckSquare className="w-4 h-4 text-green-500" />
                     <span className="text-green-500">BENIGN</span>
                   </>
-                ) : (
+                ) : item.status === "malicious" ? (
                   <>
                     <XSquare className="w-4 h-4 text-red-500" />
                     <span className="text-red-500">MALICIOUS</span>
                   </>
+                ) : item.status === "failed" ? (
+                  <>
+                    <AlertCircle className="w-4 h-4 text-red-500" />
+                    <span className="text-red-500">FAILED</span>
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw className="w-4 h-4 text-yellow-500 animate-spin" />
+                    <span className="text-yellow-500">
+                      {String(item.status).toUpperCase()}
+                    </span>
+                  </>
                 )}
               </span>
 
-              <span>{item.confidence}%</span>
+              <span>
+                {item.status === "benign" || item.status === "malicious"
+                  ? `${item.confidence}%`
+                  : "Pending"}
+              </span>
             </div>
           ))}
         </div>

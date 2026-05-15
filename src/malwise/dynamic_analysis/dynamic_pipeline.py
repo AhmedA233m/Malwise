@@ -1,507 +1,616 @@
+"""
+dynamic_pipeline.py  —  Malwise Dynamic Analysis Runtime Pipeline
+==================================================================
+Runtime entry point for dynamic analysis. Submits a PE file to the
+local CAPEv2 sandbox, waits for completion, generates report.json,
+extracts all 55 features using cape_feature_extractor.py, runs the
+trained XGBoost model via DynamicRuntimeShap, and returns a clean
+result dict that final_pipeline.py and api_server.py consume.
+
+Architecture note
+-----------------
+  This file contains ZERO feature extraction logic.
+  All feature logic lives in cape_feature_extractor.py exclusively.
+  Training (train_dynamic_model.py) and inference (this file) both
+  call the same extractor, so feature drift is impossible.
+
+Output dict
+-----------
+  {
+    "dynamic_probability": float,          # 0.0 – 1.0
+    "top_features":        list[dict],     # top SHAP features with reasons
+    "evasion_signals":     dict,           # raw evasion feature values
+    "scan_time_ms":        int,
+    "mode":                str,            # "dynamic" | "cached" | "skipped"
+    "skipped":             bool,
+    "skip_reason":         str             # only present if skipped=True
+  }
+
+Static-only fallback
+--------------------
+  If CAPE is unavailable or analysis fails, returns skipped=True with
+  dynamic_probability=None. final_pipeline.py handles this gracefully
+  by using static-only mode.
+
+Cache
+-----
+  Results are cached by SHA256 of the PE file. Scanning the same
+  binary twice skips CAPE entirely and returns in <1s.
+
+Cleanup
+-------
+  Analysis folder (including memory.dmp) is always deleted after
+  feature extraction to keep disk usage flat.
+"""
+
+import hashlib
+import json
 import os
-import time
-import joblib
-import numpy as np
-import pandas as pd
-from pathlib import Path
-import subprocess
+import pickle
 import re
+import shutil
+import subprocess
+import sys
+import time
+import traceback
+from pathlib import Path
 
-from malwise.models.dynamic_model.dynamic_runtime_shap import DynamicRuntimeShap
-from malwise.dynamic_analysis.build_dynamic_dataset import (
-    extract_category_counts_from_sample,
-    DISCOVERED_CATEGORIES,
-    CATEGORY_TO_COLUMN,
-)
+import numpy as np
+import shap as shap_lib
 
-# =========================================================
+# =============================================================================
 # PATHS
-# =========================================================
-CURRENT_FILE = Path(__file__).resolve()
-PROJECT_ROOT = CURRENT_FILE.parent.parent
+# =============================================================================
+THIS_FILE    = Path(__file__).resolve()
+# src/malwise/dynamic_analysis/dynamic_pipeline.py
+# parent  = dynamic_analysis/
+# parent² = malwise/
+# parent³ = src/
+SRC_ROOT     = THIS_FILE.parent.parent.parent
+MALWISE_ROOT = THIS_FILE.parent.parent
 
-DYNAMIC_MODEL_PATH = PROJECT_ROOT / "models" / "dynamic_model" / "dynamic_model.pkl"
-FEATURE_COLUMNS_PATH = PROJECT_ROOT / "models" / "dynamic_model" / "dynamic_feature_columns.json"
+MODEL_DIR     = MALWISE_ROOT / "models" / "dynamic_model"
+MODEL_PKL     = MODEL_DIR / "dynamic_model.pkl"
+FEATURES_JSON = MODEL_DIR / "dynamic_feature_columns.json"
 
-# Optional CAPE integration paths
-CAPE_STORAGE = "/home/cape/CAPEv2/storage/analyses"
-CAPE_SUBMIT_SCRIPT = "/home/cape/CAPEv2/utils/submit.py"
+CACHE_DIR  = SRC_ROOT.parent / "cache"
+CACHE_FILE = CACHE_DIR / "dynamic_cache.json"
 
-CAPE_PYTHON = "/home/cape/CAPEv2/venv/bin/python3"
-CAPE_ROOT = "/home/cape/CAPEv2"
+CAPE_ROOT    = Path("/home/cape/CAPEv2")
+CAPE_PYTHON  = CAPE_ROOT / "venv" / "bin" / "python3"
+CAPE_SUBMIT  = CAPE_ROOT / "utils" / "submit.py"
+CAPE_PROCESS = CAPE_ROOT / "utils" / "process.py"
+CAPE_STORAGE = CAPE_ROOT / "storage" / "analyses"
+
+# =============================================================================
+# IMPORTS — shared extractor + SHAP wrapper
+# =============================================================================
+# Add dynamic_analysis/ to sys.path so imports work from any cwd
+sys.path.insert(0, str(THIS_FILE.parent))
+# Add models/dynamic_model/ for DynamicRuntimeShap
+sys.path.insert(0, str(MODEL_DIR))
+
+from cape_feature_extractor import extract_features, FEATURE_NAMES
+from dynamic_runtime_shap import DynamicRuntimeShap
+
+# =============================================================================
+# EVASION SIGNAL NAMES — returned raw to fusion layer
+# =============================================================================
+EVASION_FEATURE_NAMES = [
+    "evade_sleep_calls",
+    "evade_sleep_total_ms",
+    "evade_cpuid_calls",
+    "evade_debugger_check",
+    "evade_antidebug_calls",
+    "evade_proc_enum",
+    "evade_username_check",
+    "evade_computername_check",
+    "evade_vm_artifact_strings",
+    "evade_lolbin_count",
+    "evade_process_hollowing",
+    "evade_injection_apis",
+    "evade_timing_apis",
+    "evade_nop_sled",
+    "evade_memory_protect",
+    "evade_virtual_alloc",
+    "evade_score",
+]
+
+# =============================================================================
+# CACHE
+# =============================================================================
+
+def _sha256_file(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
-class DynamicPipeline:
-    def __init__(self):
-        print("[INFO] Loading dynamic model...")
-        self.model = joblib.load(DYNAMIC_MODEL_PATH)
-        self.explainer = DynamicRuntimeShap()
-
-        if hasattr(self.model, "feature_names_in_"):
-            self.feature_columns = list(self.model.feature_names_in_)
-        else:
-            self.feature_columns = None
-        
-        # Check if CAPE is available
-        self.cape_available = self._check_cape_available()
-
-    def _check_cape_available(self) -> bool:
-        """Check if CAPE server is installed and accessible."""
+def _load_cache() -> dict:
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    if CACHE_FILE.exists():
         try:
-            import os
-            cape_exists = os.path.exists(CAPE_ROOT) and os.path.exists(CAPE_PYTHON)
-            if cape_exists:
-                print("[INFO] CAPE server detected")
-                return True
-            else:
-                print("[WARN] CAPE server not found. Dynamic analysis will be skipped.")
-                return False
-        except Exception as e:
-            print(f"[WARN] Error checking CAPE: {e}. Dynamic analysis will be skipped.")
-            return False
+            with open(CACHE_FILE) as f:
+                return json.load(f)
+        except Exception:
+            return {}
+    return {}
 
-    # -----------------------------------------------------
-    # CAPE SERVER EXECUTION HELPERS
-    # -----------------------------------------------------
-    def submit_file_to_cape(self, file_path: str) -> int:
-        """
-        Submit file to CAPE and return task_id.
-        Uses CAPE's own Python interpreter.
-        """
-        cmd = [CAPE_PYTHON, CAPE_SUBMIT_SCRIPT, file_path]
 
-        result = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            cwd=CAPE_ROOT
-        )
+def _save_cache(cache: dict):
+    """Atomic write — tmp + rename prevents corruption on kill."""
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = CACHE_FILE.with_suffix(".tmp")
+    with open(tmp, "w") as f:
+        json.dump(cache, f, indent=2)
+    tmp.replace(CACHE_FILE)
 
-        stdout = result.stdout.strip()
-        stderr = result.stderr.strip()
 
-        print("\n[DEBUG] CAPE SUBMIT STDOUT:")
-        print(stdout if stdout else "[empty]")
+# =============================================================================
+# CAPE INTERACTION
+# =============================================================================
 
-        print("\n[DEBUG] CAPE SUBMIT STDERR:")
-        print(stderr if stderr else "[empty]")
-
-        if result.returncode != 0:
-            raise RuntimeError(
-                f"CAPE submit failed with return code {result.returncode}\n"
-                f"STDOUT:\n{stdout}\n\nSTDERR:\n{stderr}"
-            )
-
-        patterns = [
-            r"Task added with ID\s+(\d+)",
-            r"added as task with ID\s+(\d+)",
-            r"added as task\s+(\d+)",
-            r"task[_ ]id[: ]+(\d+)",
-        ]
-
-        for pattern in patterns:
-            match = re.search(pattern, stdout, re.IGNORECASE)
-            if match:
-                return int(match.group(1))
-
-        # Fallback: grab the last integer from stdout
-        all_numbers = re.findall(r"\b\d+\b", stdout)
-        if all_numbers:
-            return int(all_numbers[-1])
-
+def _submit_to_cape(file_path: str) -> int:
+    """Submit PE to CAPE and return assigned task_id."""
+    result = subprocess.run(
+        [str(CAPE_PYTHON), str(CAPE_SUBMIT), str(file_path)],
+        capture_output=True, text=True, cwd=str(CAPE_ROOT),
+    )
+    stdout = result.stdout.strip()
+    if result.returncode != 0:
         raise RuntimeError(
-            f"Could not parse CAPE task_id from output.\n"
-            f"STDOUT:\n{stdout}\n\nSTDERR:\n{stderr}"
+            f"CAPE submit failed (rc={result.returncode}):\n"
+            f"{stdout}\n{result.stderr.strip()}"
         )
 
-    def wait_for_analysis(self, task_id: int, timeout: int = 600, poll_interval: int = 10, settle_checks: int = 2) -> Path:
-        """
-        Wait only until the minimum required artifacts for dynamic feature extraction
-        are available and stable for a short time.
+    for pattern in [
+        r"added as task with ID\s+(\d+)",
+        r"Task added with ID\s+(\d+)",
+        r"task[_ ]id[: ]+(\d+)",
+    ]:
+        m = re.search(pattern, stdout, re.IGNORECASE)
+        if m:
+            return int(m.group(1))
 
-        Required readiness:
-        - analysis folder exists
-        - analysis.log exists
-        - at least one .bson file exists
-        - files/files.json exists OR enough files exist to indicate artifacts arrived
+    nums = re.findall(r"\b\d+\b", stdout)
+    if nums:
+        return int(nums[-1])
 
-        settle_checks:
-        number of consecutive polls with unchanged artifact counts before returning.
-        """
-        analysis_path = Path(CAPE_STORAGE) / str(task_id)
+    raise RuntimeError(f"Could not parse task_id from CAPE output:\n{stdout}")
 
-        stable_rounds = 0
-        last_state = None
-        waited = 0
 
-        while waited < timeout:
-            analysis_log = analysis_path / "analysis.log"
-            files_json = analysis_path / "files" / "files.json"
-            bson_files = list(analysis_path.rglob("*.bson"))
+def _wait_for_analysis(
+    task_id: int,
+    timeout: int = 600,
+    poll_interval: int = 10,
+    settle_checks: int = 3,
+) -> Path:
+    """
+    Poll CAPE storage until analysis is size-stable.
 
-            total_files = 0
-            if analysis_path.exists():
-                for _, _, files in os.walk(analysis_path):
-                    total_files += len(files)
+    Uses folder SIZE (not just file count) to detect when memory.dmp
+    has finished writing — a 4GB file takes time and declaring done
+    while it's still being written causes incomplete reports.
+    """
+    analysis_path = CAPE_STORAGE / str(task_id)
+    stable_rounds = 0
+    last_size     = -1
+    waited        = 0
 
-            ready = (
-                analysis_path.exists()
-                and analysis_log.exists()
-                and len(bson_files) > 0
-                and (files_json.exists() or total_files >= 3)
-            )
-
-            current_state = (
-                len(bson_files),
-                files_json.exists(),
-                total_files,
-            )
-
-            if ready:
-                if current_state == last_state:
-                    stable_rounds += 1
-                else:
-                    stable_rounds = 0
-
-                if stable_rounds >= settle_checks:
-                    return analysis_path
-
-            last_state = current_state
+    while waited < timeout:
+        if not analysis_path.exists():
             time.sleep(poll_interval)
             waited += poll_interval
+            continue
 
-        raise TimeoutError(f"CAPE artifact readiness timed out for task_id={task_id}")
-    
-    def summarize_artifacts(self, analysis_path: Path) -> dict:
-        bson_files = list(analysis_path.rglob("*.bson"))
-        procdump_dir = analysis_path / "procdump"
-        files_json = analysis_path / "files" / "files.json"
+        bson_files   = list(analysis_path.rglob("*.bson"))
         analysis_log = analysis_path / "analysis.log"
+        folder_size  = sum(
+            p.stat().st_size
+            for p in analysis_path.rglob("*")
+            if p.is_file()
+        )
 
-        total_recursive_files = 0
-        for _, _, files in os.walk(analysis_path):
-            total_recursive_files += len(files)
+        ready   = analysis_log.exists() and len(bson_files) > 0
+        crashed = (analysis_log.exists()
+                   and len(bson_files) == 0
+                   and folder_size > 0)
 
-        return {
-            "analysis_path": str(analysis_path),
-            "analysis_log_exists": analysis_log.exists(),
-            "files_json_exists": files_json.exists(),
-            "bson_file_count": len(bson_files),
-            "procdump_file_count": len(list(procdump_dir.glob("*"))) if procdump_dir.exists() else 0,
-            "total_recursive_files": total_recursive_files,
-        }
-    
-    def feature_snapshot(self, feature_df: pd.DataFrame, top_n: int = 20) -> list:
-        if feature_df is None or feature_df.empty:
-            return []
+        if ready or crashed:
+            if folder_size == last_size:
+                stable_rounds += 1
+            else:
+                stable_rounds = 0   # still writing — reset
 
-        row = feature_df.iloc[0].to_dict()
-        snapshot = []
+            if stable_rounds >= settle_checks:
+                if crashed:
+                    print(f"[TASK {task_id}] No BSON — sample crashed or evaded.")
+                else:
+                    print(f"[TASK {task_id}] Analysis stable "
+                          f"({folder_size // (1024**2)}MB).")
+                return analysis_path
 
-        for k, v in row.items():
-            try:
-                value = float(v)
-            except Exception:
-                continue
+        last_size = folder_size
+        time.sleep(poll_interval)
+        waited += poll_interval
 
-            if value != 0:
-                snapshot.append({
-                    "feature": str(k),
-                    "value": value
-                })
+    raise TimeoutError(
+        f"Analysis timed out after {timeout}s (task={task_id})"
+    )
 
-        snapshot.sort(key=lambda x: abs(x["value"]), reverse=True)
-        return snapshot[:top_n]
 
-    # -----------------------------------------------------
-    # FEATURE EXTRACTION
-    # -----------------------------------------------------
-    @staticmethod
-    def safe_divide(series_num: pd.Series, series_den: pd.Series) -> pd.Series:
-        return np.where(series_den > 0, series_num / series_den, 0.0)
+def _run_processor(task_id: int) -> Path:
+    """Run CAPE processor to generate report.json."""
+    print(f"[TASK {task_id}] Running CAPE processor...")
+    subprocess.run(
+        [str(CAPE_PYTHON), str(CAPE_PROCESS), "-r", str(task_id)],
+        capture_output=True, text=True,
+        cwd=str(CAPE_ROOT), timeout=300,
+    )
+    report_path = CAPE_STORAGE / str(task_id) / "reports" / "report.json"
+    if not report_path.exists():
+        raise RuntimeError(
+            f"report.json missing after processor ran (task={task_id})"
+        )
+    print(f"[TASK {task_id}] report.json ready "
+          f"({report_path.stat().st_size // 1024} KB)")
+    return report_path
 
-    @staticmethod
-    def sanitize_feature_names(df: pd.DataFrame) -> pd.DataFrame:
-        df = df.copy()
-        df.columns = [
-            str(col).replace("[", "_").replace("]", "_").replace("<", "_lt_").replace(" ", "_")
-            for col in df.columns
-        ]
-        return df
 
-    def extract_raw_features_from_analysis(self, analysis_path: Path, sample_name: str = "runtime_sample") -> pd.DataFrame:
-        """
-        Extract raw dynamic features from one CAPE analysis folder,
-        using same core logic as training dataset builder.
-        """
-        parsed = extract_category_counts_from_sample(analysis_path)
-        category_counts = parsed["category_counts"]
+def _cleanup_analysis(task_id: int):
+    """
+    Delete entire analysis folder to reclaim disk space.
+    Deletes memory.dmp first (4GB+) then the rest.
+    Uses sudo rm -rf as fallback if Python shutil fails on permissions.
+    """
+    path = CAPE_STORAGE / str(task_id)
+    if not path.exists():
+        return
 
-        row = {
-            "sample_name": sample_name,
-            "has_behavior_log": 1 if parsed["bson_file_count_parsed"] > 0 else 0,
-            "bson_file_count_parsed": parsed["bson_file_count_parsed"],
-            "total_bson_docs": parsed["total_bson_docs"],
-            "bad_bson_files": parsed["bad_bson_files"],
-        }
-
-        # Category counts
-        for category in DISCOVERED_CATEGORIES:
-            col = CATEGORY_TO_COLUMN[category]
-            row[col] = category_counts.get(category, 0)
-
-        known_total = sum(category_counts.get(cat, 0) for cat in DISCOVERED_CATEGORIES)
-        row["cat_other"] = sum(category_counts.values()) - known_total
-
-        # Artifact features
-        row["total_recursive_files"] = 0
-        row["files_file_count"] = 0
-        row["logs_file_count"] = 0
-        row["procdump_file_count"] = 0
-        row["CAPE_file_count"] = 0
-        row["debugger_file_count"] = 0
-        row["aux_file_count"] = 0
-        row["count_.bson"] = 0
-        row["count_.json"] = 0
-        row["count_.log"] = 0
-        row["count_[no_ext]"] = 0
-        row["has_file_analysis_log"] = 0
-        row["has_file_cuckoo_log"] = 0
-        row["has_file_files_json"] = 0
-
-        for root, dirs, files in os.walk(analysis_path):
-            for file in files:
-                row["total_recursive_files"] += 1
-                ext = os.path.splitext(file)[1].lower()
-
-                if ext == ".bson":
-                    row["count_.bson"] += 1
-                elif ext == ".json":
-                    row["count_.json"] += 1
-                elif ext == ".log":
-                    row["count_.log"] += 1
-                elif ext == "":
-                    row["count_[no_ext]"] += 1
-
-                if file == "analysis.log":
-                    row["has_file_analysis_log"] = 1
-                if file == "cuckoo.log":
-                    row["has_file_cuckoo_log"] = 1
-                if file == "files.json":
-                    row["has_file_files_json"] = 1
-
-            for d in dirs:
-                folder_path = os.path.join(root, d)
-                try:
-                    count = len(os.listdir(folder_path))
-                except Exception:
-                    count = 0
-
-                if d == "files":
-                    row["files_file_count"] = count
-                elif d == "logs":
-                    row["logs_file_count"] = count
-                elif d == "procdump":
-                    row["procdump_file_count"] = count
-                elif d == "CAPE":
-                    row["CAPE_file_count"] = count
-                elif d == "debugger":
-                    row["debugger_file_count"] = count
-                elif d == "aux":
-                    row["aux_file_count"] = count
-
-        return pd.DataFrame([row])
-
-    def preprocess_features(self, raw_df: pd.DataFrame) -> pd.DataFrame:
-        """
-        Apply the same preprocessing used during training.
-        Align final features to the model's actual expected columns.
-        """
-        df = raw_df.copy()
-
-        # Category columns used for ratio features
-        category_columns = [
-            "cat_system",
-            "cat_process",
-            "cat_registry",
-            "cat_filesystem",
-            "cat_misc",
-            "cat_threading",
-            "cat_notification",
-            "cat_synchronization",
-            "cat_device",
-            "cat_hooking",
-            "cat_network",
-            "cat_crypto",
-            "cat_com",
-            "cat_windows",
-            "cat_services",
-            "cat_other",
-        ]
-
-        # Ratio features
-        for col in category_columns:
-            ratio_col = f"{col}_ratio"
-            df[ratio_col] = self.safe_divide(df[col], df["total_bson_docs"])
-
-        # Log1p features
-        skewed_cols = [
-            "total_bson_docs",
-            "bson_file_count_parsed",
-            "total_recursive_files",
-            "aux_file_count",
-            "CAPE_file_count",
-            "debugger_file_count",
-            "files_file_count",
-            "logs_file_count",
-            "procdump_file_count",
-            "count_.bson",
-            "count_.json",
-            "count_.log",
-            "count_[no_ext]",
-        ]
-
-        for col in skewed_cols:
-            if col in df.columns:
-                df[f"{col}_log1p"] = np.log1p(df[col])
-
-        # Drop columns not used at training time
-        drop_cols = ["sample_name", "bad_bson_files"]
-        for col in drop_cols:
-            if col in df.columns:
-                df = df.drop(columns=[col])
-
-        # Sanitize feature names exactly like training code
-        df = self.sanitize_feature_names(df)
-
-        # Use model's actual expected columns, not raw JSON
-        if hasattr(self.model, "feature_names_in_"):
-            expected_cols = list(self.model.feature_names_in_)
-        else:
-            raise ValueError(
-                "Model does not expose feature_names_in_. "
-                "Please retrain/save model with feature names or save the final processed feature list."
+    # Step 1: delete memory dump first — biggest file
+    memdump = path / "memory.dmp"
+    if memdump.exists():
+        try:
+            memdump.unlink()
+        except Exception:
+            subprocess.run(
+                ["sudo", "rm", "-f", str(memdump)],
+                capture_output=True,
             )
 
-        # Add any missing columns as zeros
-        for col in expected_cols:
-            if col not in df.columns:
-                df[col] = 0
+    # Step 2: delete everything else
+    try:
+        shutil.rmtree(path, ignore_errors=False)
+        print(f"[TASK {task_id}] Analysis folder deleted.")
+    except Exception:
+        result = subprocess.run(
+            ["sudo", "rm", "-rf", str(path)],
+            capture_output=True, text=True,
+        )
+        if result.returncode == 0:
+            print(f"[TASK {task_id}] Analysis folder deleted (via sudo).")
+        else:
+            print(f"[TASK {task_id}] WARNING: Could not delete analysis folder.")
 
-        # Remove any extra columns not used by model
-        df = df[expected_cols]
 
-        # Final cleanup
-        df = df.fillna(0)
+# =============================================================================
+# FEATURE ALIGNMENT
+# =============================================================================
 
-        return df
+def _align_features(
+    features: dict,
+    model_feature_names: list[str],
+) -> np.ndarray:
+    """
+    Convert feature dict → numpy array in model column order.
+    Missing features default to 0. Extra features are ignored.
+    Returns shape (1, n_features).
+    """
+    row = np.array(
+        [float(features.get(name, 0)) for name in model_feature_names],
+        dtype=np.float32,
+    )
+    return row.reshape(1, -1)
 
-    def predict(self, feature_df: pd.DataFrame):
-        prob = float(self.model.predict_proba(feature_df)[0][1])
-        pred = int(self.model.predict(feature_df)[0])
-        return prob, pred
-    
-    def explain_prediction(self, feature_df: pd.DataFrame) -> list:
+
+# =============================================================================
+# MAIN PIPELINE FUNCTION
+# =============================================================================
+
+def run_dynamic_pipeline(
+    file_path: str,
+    timeout: int = 600,
+    top_n_features: int = 5,
+) -> dict:
+    """
+    Full dynamic analysis pipeline for one PE file.
+
+    Steps:
+      0. Hash file → check cache
+      1. Submit to CAPE
+      2. Wait for analysis (size-stable)
+      3. Run CAPE processor → report.json
+      4. extract_features() from cape_feature_extractor
+      5. Align to model feature order
+      6. XGBoost predict_proba
+      7. SHAP explanation via DynamicRuntimeShap
+      8. Build evasion signals dict
+      9. Cache result
+      10. Cleanup analysis folder
+
+    Parameters
+    ----------
+    file_path      : absolute path to PE file
+    timeout        : seconds to wait for CAPE (default 600)
+    top_n_features : number of top SHAP features to return (default 5)
+
+    Returns
+    -------
+    dict — see module docstring for key definitions
+    """
+    t_start = time.time()
+
+    # ── CAPE availability ─────────────────────────────────────────────────────
+    if not CAPE_PYTHON.exists():
+        return _skipped("CAPE not available on this machine.", t_start)
+
+    # ── Model availability ────────────────────────────────────────────────────
+    if not MODEL_PKL.exists():
+        return _skipped(f"Dynamic model not found: {MODEL_PKL}", t_start)
+
+    if not FEATURES_JSON.exists():
+        return _skipped(f"Feature columns not found: {FEATURES_JSON}", t_start)
+
+    # ── Load model + feature list ─────────────────────────────────────────────
+    try:
+        with open(MODEL_PKL, "rb") as f:
+            model = pickle.load(f)
+        with open(FEATURES_JSON) as f:
+            model_feature_names = json.load(f)
+    except Exception as e:
+        return _skipped(f"Could not load model: {e}", t_start)
+
+    # ── Cache check ───────────────────────────────────────────────────────────
+    file_hash = None
+    try:
+        file_hash = _sha256_file(file_path)
+        cache     = _load_cache()
+        if file_hash in cache:
+            print(f"[CACHE] Hit for {Path(file_path).name} — skipping CAPE")
+            result = cache[file_hash].copy()
+            result["scan_time_ms"] = int((time.time() - t_start) * 1000)
+            result["mode"]         = "cached"
+            return result
+    except Exception as e:
+        print(f"[WARN] Cache check failed: {e}")
+
+    # ── CAPE pipeline ─────────────────────────────────────────────────────────
+    task_id = None
+    try:
+        # Step 1: Submit
+        task_id = _submit_to_cape(file_path)
+        print(f"[TASK {task_id}] Submitted: {Path(file_path).name}")
+
+        # Step 2: Wait
+        _wait_for_analysis(task_id, timeout=timeout)
+
+        # Step 3: Generate report
+        report_path = _run_processor(task_id)
+
+        # Step 4: Extract features
+        with open(report_path, errors="replace") as f:
+            report = json.load(f)
+
+        features = extract_features(report)   # dict[str, float] — 55 features
+
+        # Quick sanity: warn if sample produced no API calls
+        if features.get("api_total_calls", 0) == 0:
+            print(f"[WARN] Task {task_id}: Zero API calls — "
+                  f"sample may have crashed or evaded execution.")
+
+        # Step 5: Align to model feature order
+        X = _align_features(features, model_feature_names)
+
+        # Step 6: Predict
+        dynamic_prob = float(model.predict_proba(X)[0][1])
+        print(f"[TASK {task_id}] Dynamic probability: {dynamic_prob:.4f}")
+
+        # Step 7: SHAP explanation
+        top_features = []
         try:
-            return self.explainer.explain(feature_df)
+            explainer    = DynamicRuntimeShap(
+                model_path=MODEL_PKL,
+                feature_names=model_feature_names,
+            )
+            top_features = explainer.explain(X, top_n=top_n_features)
         except Exception as e:
-            print(f"[WARN] Dynamic SHAP failed: {e}")
-            return []
+            print(f"[WARN] SHAP explanation failed: {e}")
 
-    # -----------------------------------------------------
-    # MAIN RUNTIME ENTRY POINTS
-    # -----------------------------------------------------
-    def analyze_existing_analysis(self, analysis_path: str, sample_name: str = "runtime_sample"):
-        analysis_path = Path(analysis_path)
-
-        raw_df = self.extract_raw_features_from_analysis(analysis_path, sample_name=sample_name)
-        feature_df = self.preprocess_features(raw_df)
-        prob, pred = self.predict(feature_df)
-
-        artifact_summary = self.summarize_artifacts(analysis_path)
-        feature_snapshot = self.feature_snapshot(feature_df)
-        top_features = self.explain_prediction(feature_df)
-
-        return {
-            "task_id": None,
-            "dynamic_probability": prob,
-            "dynamic_prediction": pred,
-            "features": feature_df,
-            "analysis_path": str(analysis_path),
-            "artifact_summary": artifact_summary,
-            "feature_snapshot": feature_snapshot,
-            "top_features": top_features,
+        # Step 8: Evasion signals — raw feature values from extractor
+        evasion_signals = {
+            name: features.get(name, 0)
+            for name in EVASION_FEATURE_NAMES
         }
 
-    def run(self, file_path: str, timeout: int = 600):
-        """
-        Full dynamic runtime:
-        submit file -> wait for required artifacts -> extract -> preprocess -> predict -> explain
-        
-        If CAPE is not available, return empty/skipped result.
-        """
-        # Check if CAPE is available
-        if not self.cape_available:
-            print("[WARN] CAPE not available. Skipping dynamic analysis.")
-            return {
-                "task_id": None,
-                "dynamic_probability": None,
-                "dynamic_prediction": None,
-                "features": None,
-                "analysis_path": None,
-                "artifact_summary": {},
-                "feature_snapshot": {},
-                "top_features": [],
-                "skipped": True,
-                "skip_reason": "CAPE sandbox not installed"
-            }
-        
-        try:
-            task_id = self.submit_file_to_cape(file_path)
-            analysis_path = self.wait_for_analysis(task_id, timeout=timeout)
+        # Step 9: Build result
+        result = {
+            "dynamic_probability": round(dynamic_prob, 4),
+            "top_features":        top_features,
+            "evasion_signals":     evasion_signals,
+            "scan_time_ms":        int((time.time() - t_start) * 1000),
+            "mode":                "dynamic",
+            "skipped":             False,
+        }
 
-            raw_df = self.extract_raw_features_from_analysis(analysis_path, sample_name=f"task_{task_id}")
-            feature_df = self.preprocess_features(raw_df)
-            prob, pred = self.predict(feature_df)
+        # Step 9b: Cache (exclude scan_time_ms — it changes each run)
+        if file_hash:
+            try:
+                cacheable = {k: v for k, v in result.items()
+                             if k != "scan_time_ms"}
+                cache[file_hash] = cacheable
+                _save_cache(cache)
+                print(f"[CACHE] Result saved for {Path(file_path).name}")
+            except Exception as e:
+                print(f"[WARN] Cache save failed: {e}")
 
-            artifact_summary = self.summarize_artifacts(analysis_path)
-            feature_snapshot = self.feature_snapshot(feature_df)
-            top_features = self.explain_prediction(feature_df)
+        # Step 10: Cleanup
+        _cleanup_analysis(task_id)
 
-            return {
-                "task_id": task_id,
-                "dynamic_probability": prob,
-                "dynamic_prediction": pred,
-                "features": feature_df,
-                "analysis_path": str(analysis_path),
-                "artifact_summary": artifact_summary,
-                "feature_snapshot": feature_snapshot,
-                "top_features": top_features,
-            }
-        except Exception as e:
-            print(f"[ERROR] Dynamic analysis failed: {e}")
-            print("[WARN] Skipping dynamic analysis due to error")
-            return {
-                "task_id": None,
-                "dynamic_probability": None,
-                "dynamic_prediction": None,
-                "features": None,
-                "analysis_path": None,
-                "artifact_summary": {},
-                "feature_snapshot": {},
-                "top_features": [],
-                "skipped": True,
-                "skip_reason": str(e)
-            }
+        return result
 
+    except TimeoutError as e:
+        print(f"[TIMEOUT] {Path(file_path).name}: {e}")
+        if task_id:
+            _cleanup_analysis(task_id)
+        return _skipped(str(e), t_start)
+
+    except Exception as e:
+        print(f"[ERROR] Dynamic pipeline failed for {Path(file_path).name}: {e}")
+        traceback.print_exc()
+        # Keep analysis folder on unexpected error for debugging
+        if task_id:
+            print(f"[INFO] Analysis folder kept: {CAPE_STORAGE / str(task_id)}")
+        return _skipped(str(e), t_start)
+
+
+# =============================================================================
+# CONVENIENCE: score an existing report.json without CAPE
+# =============================================================================
+
+def run_from_report(
+    report_path: str,
+    top_n_features: int = 5,
+) -> dict:
+    """
+    Run prediction on an already-existing report.json.
+    No CAPE submission needed — useful for testing and debugging.
+
+    Parameters
+    ----------
+    report_path    : path to report.json
+    top_n_features : number of top SHAP features to return
+    """
+    t_start = time.time()
+
+    if not MODEL_PKL.exists():
+        return _skipped(f"Model not found: {MODEL_PKL}", t_start)
+
+    try:
+        with open(MODEL_PKL, "rb") as f:
+            model = pickle.load(f)
+        with open(FEATURES_JSON) as f:
+            model_feature_names = json.load(f)
+    except Exception as e:
+        return _skipped(f"Could not load model: {e}", t_start)
+
+    with open(report_path, errors="replace") as f:
+        report = json.load(f)
+
+    features     = extract_features(report)
+    X            = _align_features(features, model_feature_names)
+    dynamic_prob = float(model.predict_proba(X)[0][1])
+
+    top_features = []
+    try:
+        explainer    = DynamicRuntimeShap(
+            model_path=MODEL_PKL,
+            feature_names=model_feature_names,
+        )
+        top_features = explainer.explain(X, top_n=top_n_features)
+    except Exception as e:
+        print(f"[WARN] SHAP failed: {e}")
+
+    evasion_signals = {
+        name: features.get(name, 0)
+        for name in EVASION_FEATURE_NAMES
+    }
+
+    return {
+        "dynamic_probability": round(dynamic_prob, 4),
+        "top_features":        top_features,
+        "evasion_signals":     evasion_signals,
+        "scan_time_ms":        int((time.time() - t_start) * 1000),
+        "mode":                "from_report",
+        "skipped":             False,
+    }
+
+
+# =============================================================================
+# HELPERS
+# =============================================================================
+
+def _skipped(reason: str, t_start: float = None) -> dict:
+    elapsed = int((time.time() - (t_start or time.time())) * 1000)
+    return {
+        "dynamic_probability": None,
+        "top_features":        [],
+        "evasion_signals":     {},
+        "scan_time_ms":        elapsed,
+        "mode":                "skipped",
+        "skipped":             True,
+        "skip_reason":         reason,
+    }
+
+
+# =============================================================================
+# CLI TEST
+# =============================================================================
 
 if __name__ == "__main__":
-    pipeline = DynamicPipeline()
+    import sys
 
-    # Example for already existing analysis folder:
-    # result = pipeline.analyze_existing_analysis("/home/cape/CAPEv2/storage/analyses/1000")
+    if len(sys.argv) < 2:
+        print("Usage:")
+        print("  # Full pipeline (needs CAPE running)")
+        print("  python dynamic_pipeline.py <path/to/file.exe>")
+        print()
+        print("  # Test on existing report (no CAPE needed)")
+        print("  python dynamic_pipeline.py --report <path/to/report.json>")
+        sys.exit(1)
 
-    # Example for real submission:
-    # result = pipeline.run("/home/cape/test_files/sample.exe")
+    if sys.argv[1] == "--report":
+        if len(sys.argv) < 3:
+            print("Usage: python dynamic_pipeline.py --report <report.json>")
+            sys.exit(1)
+        print(f"Testing on existing report: {sys.argv[2]}")
+        result = run_from_report(sys.argv[2])
+    else:
+        print(f"Running full dynamic pipeline: {sys.argv[1]}")
+        result = run_dynamic_pipeline(sys.argv[1])
 
-    print("DynamicPipeline loaded successfully.")
+    # ── Print result ──────────────────────────────────────────────────────────
+    print()
+    print("=" * 55)
+    print("  DYNAMIC PIPELINE RESULT")
+    print("=" * 55)
+    print(f"  Mode      : {result['mode']}")
+
+    if result["skipped"]:
+        print(f"  SKIPPED   : {result.get('skip_reason', '')}")
+    else:
+        prob    = result["dynamic_probability"]
+        verdict = "MALWARE" if prob >= 0.5 else "BENIGN"
+        conf    = prob if verdict == "MALWARE" else 1 - prob
+
+        print(f"  Verdict   : {verdict}")
+        print(f"  Prob      : {prob:.4f}  (confidence {conf:.1%})")
+        print(f"  Scan time : {result['scan_time_ms']}ms")
+
+        print(f"\n  Top {len(result['top_features'])} features:")
+        for feat in result["top_features"]:
+            direction = "↑ malware" if feat["impact"] > 0 else "↓ benign"
+            print(f"    [{feat['impact']:+.3f}] {feat['feature']:<30} "
+                  f"{direction}  —  {feat['reason']}")
+
+        print(f"\n  Evasion signals:")
+        active = {k: v for k, v in result["evasion_signals"].items()
+                  if v and v != 0}
+        if active:
+            for name, val in active.items():
+                print(f"    {name:<35} {val}")
+        else:
+            print("    (none detected)")
+
+    print("=" * 55)

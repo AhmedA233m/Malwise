@@ -1,0 +1,2224 @@
+{
+  "8cde6048": {
+    "analysis_id": "8cde6048",
+    "status": "completed",
+    "detection_result": {
+      "final_prediction": "benign",
+      "confidence": 0.9764,
+      "static_confidence": 0.00016481790225952864,
+      "dynamic_confidence": 0.0392,
+      "evasion_probability": null,
+      "fused_probability": 0.0236,
+      "risk_level": "LOW",
+      "decision_source": "fusion",
+      "file_name": "8cde6048_07d689abb9d48c5054de00775b1cb6fa0f84c26784fbfdbbe3a1da5d7ff16665.exe",
+      "file_size": 3228432,
+      "analysis_timestamp": "2026-05-15T18:34:18.177744"
+    },
+    "static_analysis": {
+      "executed": true,
+      "probability": 0.00016481790225952864,
+      "prediction": "benign",
+      "confidence_zone": "confident_benign",
+      "top_features": [
+        {
+          "feature": "timestamp",
+          "value": 1691721615.0,
+          "shap_value": -3.5587704181671143
+        },
+        {
+          "feature": "image_base",
+          "value": 6442450944.0,
+          "shap_value": -1.6813135147094727
+        },
+        {
+          "feature": "characteristics",
+          "value": 8226.0,
+          "shap_value": -0.8710574507713318
+        },
+        {
+          "feature": "subsystem",
+          "value": 3.0,
+          "shap_value": -0.5064590573310852
+        },
+        {
+          "feature": "num_exported_functions",
+          "value": 5.0,
+          "shap_value": -0.4317089915275574
+        }
+      ]
+    },
+    "dynamic_analysis": {
+      "executed": true,
+      "skipped": false,
+      "skip_reason": null,
+      "probability": 0.0392,
+      "prediction": "benign",
+      "top_features": [
+        {
+          "feature": "fs_files_written",
+          "impact": -1.6844,
+          "value": 0.0,
+          "reason": "files written to disk during execution"
+        },
+        {
+          "feature": "evade_memory_protect",
+          "impact": 1.0293,
+          "value": 2.0,
+          "reason": "memory protection changes \u2014 shellcode staging"
+        },
+        {
+          "feature": "evade_antidebug_calls",
+          "impact": -0.8894,
+          "value": 1.0,
+          "reason": "advanced anti-debugging techniques"
+        },
+        {
+          "feature": "evade_sleep_calls",
+          "impact": -0.7585,
+          "value": 0.0,
+          "reason": "sleep calls \u2014 sandbox timeout evasion"
+        },
+        {
+          "feature": "cat_system",
+          "impact": -0.656,
+          "value": 84.0,
+          "reason": "heavy system-level API usage"
+        }
+      ],
+      "evasion_signals": {
+        "evade_sleep_calls": 0,
+        "evade_sleep_total_ms": 0,
+        "evade_cpuid_calls": 0,
+        "evade_debugger_check": 0,
+        "evade_antidebug_calls": 1,
+        "evade_proc_enum": 1,
+        "evade_username_check": 0,
+        "evade_computername_check": 0,
+        "evade_vm_artifact_strings": 0,
+        "evade_lolbin_count": 1,
+        "evade_process_hollowing": 1,
+        "evade_injection_apis": 2,
+        "evade_timing_apis": 0,
+        "evade_nop_sled": 5,
+        "evade_memory_protect": 2,
+        "evade_virtual_alloc": 2,
+        "evade_score": 5
+      },
+      "mode": "dynamic",
+      "scan_time_ms": 190134
+    },
+    "evasion_analysis": {
+      "executed": true,
+      "probability": null,
+      "prediction": null,
+      "signals": {
+        "evade_sleep_calls": 0,
+        "evade_sleep_total_ms": 0,
+        "evade_cpuid_calls": 0,
+        "evade_debugger_check": 0,
+        "evade_antidebug_calls": 1,
+        "evade_proc_enum": 1,
+        "evade_username_check": 0,
+        "evade_computername_check": 0,
+        "evade_vm_artifact_strings": 0,
+        "evade_lolbin_count": 1,
+        "evade_process_hollowing": 1,
+        "evade_injection_apis": 2,
+        "evade_timing_apis": 0,
+        "evade_nop_sled": 5,
+        "evade_memory_protect": 2,
+        "evade_virtual_alloc": 2,
+        "evade_score": 5
+      },
+      "evade_score": 5
+    },
+    "unified_explanation": {
+      "prediction": "benign",
+      "confidence": 0.9764,
+      "summary": "File assessed as benign with 97.6% confidence. No significant malicious indicators found.",
+      "top_factors": [
+        {
+          "name": "fs_files_written",
+          "value": 0.0,
+          "impact": null,
+          "reason": "files written to disk during execution"
+        },
+        {
+          "name": "evade_memory_protect",
+          "value": 2.0,
+          "impact": null,
+          "reason": "memory protection changes \u2014 shellcode staging"
+        },
+        {
+          "name": "evade_antidebug_calls",
+          "value": 1.0,
+          "impact": null,
+          "reason": "advanced anti-debugging techniques"
+        },
+        {
+          "name": "evade_sleep_calls",
+          "value": 0.0,
+          "impact": null,
+          "reason": "sleep calls \u2014 sandbox timeout evasion"
+        },
+        {
+          "name": "cat_system",
+          "value": 84.0,
+          "impact": null,
+          "reason": "heavy system-level API usage"
+        },
+        {
+          "name": "timestamp",
+          "value": 1691721615.0,
+          "impact": -3.5587704181671143,
+          "reason": null
+        },
+        {
+          "name": "image_base",
+          "value": 6442450944.0,
+          "impact": -1.6813135147094727,
+          "reason": null
+        },
+        {
+          "name": "characteristics",
+          "value": 8226.0,
+          "impact": -0.8710574507713318,
+          "reason": null
+        },
+        {
+          "name": "subsystem",
+          "value": 3.0,
+          "impact": -0.5064590573310852,
+          "reason": null
+        },
+        {
+          "name": "num_exported_functions",
+          "value": 5.0,
+          "impact": -0.4317089915275574,
+          "reason": null
+        }
+      ],
+      "recommendations": [
+        "No immediate action required."
+      ],
+      "recommended_action": null,
+      "risk_assessment": {
+        "level": "LOW",
+        "score": 0.0236,
+        "fused_score": 0.0236,
+        "decision_source": "fusion",
+        "reason": "fusion(static=0.000 \u00d7 0.4 + dynamic=0.039 \u00d7 0.6) = 0.024"
+      },
+      "evasion_warning": true,
+      "evasion_warning_msg": "This sample triggered 5/13 evasion signals (evade_antidebug_calls, evade_proc_enum, evade_lolbin_count, evade_process_hollowing). It may have detected the sandbox and suppressed its behavior. Manual review or re-analysis in a different environment is recommended."
+    },
+    "raw_result": {
+      "scan_id": "e5afe316",
+      "timestamp": "2026-05-15T18:34:18.177744",
+      "file_metadata": {
+        "file_name": "8cde6048_07d689abb9d48c5054de00775b1cb6fa0f84c26784fbfdbbe3a1da5d7ff16665.exe",
+        "file_path": "/home/cape/Malwise/temp_uploads/8cde6048_07d689abb9d48c5054de00775b1cb6fa0f84c26784fbfdbbe3a1da5d7ff16665.exe",
+        "file_size": 3228432,
+        "file_extension": ".exe"
+      },
+      "static_analysis": {
+        "executed": true,
+        "probability": 0.00016481790225952864,
+        "prediction": "benign",
+        "confidence_zone": "confident_benign",
+        "top_features": [
+          {
+            "feature": "timestamp",
+            "value": 1691721615.0,
+            "shap_value": -3.5587704181671143
+          },
+          {
+            "feature": "image_base",
+            "value": 6442450944.0,
+            "shap_value": -1.6813135147094727
+          },
+          {
+            "feature": "characteristics",
+            "value": 8226.0,
+            "shap_value": -0.8710574507713318
+          },
+          {
+            "feature": "subsystem",
+            "value": 3.0,
+            "shap_value": -0.5064590573310852
+          },
+          {
+            "feature": "num_exported_functions",
+            "value": 5.0,
+            "shap_value": -0.4317089915275574
+          }
+        ]
+      },
+      "dynamic_analysis": {
+        "executed": true,
+        "skipped": false,
+        "skip_reason": null,
+        "probability": 0.0392,
+        "prediction": "benign",
+        "top_features": [
+          {
+            "feature": "fs_files_written",
+            "impact": -1.6844,
+            "value": 0.0,
+            "reason": "files written to disk during execution"
+          },
+          {
+            "feature": "evade_memory_protect",
+            "impact": 1.0293,
+            "value": 2.0,
+            "reason": "memory protection changes \u2014 shellcode staging"
+          },
+          {
+            "feature": "evade_antidebug_calls",
+            "impact": -0.8894,
+            "value": 1.0,
+            "reason": "advanced anti-debugging techniques"
+          },
+          {
+            "feature": "evade_sleep_calls",
+            "impact": -0.7585,
+            "value": 0.0,
+            "reason": "sleep calls \u2014 sandbox timeout evasion"
+          },
+          {
+            "feature": "cat_system",
+            "impact": -0.656,
+            "value": 84.0,
+            "reason": "heavy system-level API usage"
+          }
+        ],
+        "evasion_signals": {
+          "evade_sleep_calls": 0,
+          "evade_sleep_total_ms": 0,
+          "evade_cpuid_calls": 0,
+          "evade_debugger_check": 0,
+          "evade_antidebug_calls": 1,
+          "evade_proc_enum": 1,
+          "evade_username_check": 0,
+          "evade_computername_check": 0,
+          "evade_vm_artifact_strings": 0,
+          "evade_lolbin_count": 1,
+          "evade_process_hollowing": 1,
+          "evade_injection_apis": 2,
+          "evade_timing_apis": 0,
+          "evade_nop_sled": 5,
+          "evade_memory_protect": 2,
+          "evade_virtual_alloc": 2,
+          "evade_score": 5
+        },
+        "mode": "dynamic",
+        "scan_time_ms": 190134
+      },
+      "evasion_analysis": {
+        "executed": true,
+        "probability": null,
+        "prediction": null,
+        "signals": {
+          "evade_sleep_calls": 0,
+          "evade_sleep_total_ms": 0,
+          "evade_cpuid_calls": 0,
+          "evade_debugger_check": 0,
+          "evade_antidebug_calls": 1,
+          "evade_proc_enum": 1,
+          "evade_username_check": 0,
+          "evade_computername_check": 0,
+          "evade_vm_artifact_strings": 0,
+          "evade_lolbin_count": 1,
+          "evade_process_hollowing": 1,
+          "evade_injection_apis": 2,
+          "evade_timing_apis": 0,
+          "evade_nop_sled": 5,
+          "evade_memory_protect": 2,
+          "evade_virtual_alloc": 2,
+          "evade_score": 5
+        },
+        "evade_score": 5
+      },
+      "final_decision": {
+        "prediction": "benign",
+        "confidence": 0.9764,
+        "fusion_score": 0.0236,
+        "static_probability": 0.0002,
+        "dynamic_probability": 0.0392,
+        "decision_source": "fusion",
+        "reason": "fusion(static=0.000 \u00d7 0.4 + dynamic=0.039 \u00d7 0.6) = 0.024",
+        "risk_level": "LOW",
+        "risk_score": 0.0236,
+        "fused_probability": 0.0236,
+        "evasion_warning": true,
+        "evasion_warning_msg": "This sample triggered 5/13 evasion signals (evade_antidebug_calls, evade_proc_enum, evade_lolbin_count, evade_process_hollowing). It may have detected the sandbox and suppressed its behavior. Manual review or re-analysis in a different environment is recommended."
+      },
+      "explainability": {
+        "summary": "File assessed as benign with 97.6% confidence. No significant malicious indicators found.",
+        "confidence": 0.9764,
+        "top_features": [
+          {
+            "feature": "fs_files_written",
+            "impact": -1.6844,
+            "value": 0.0,
+            "reason": "files written to disk during execution"
+          },
+          {
+            "feature": "evade_memory_protect",
+            "impact": 1.0293,
+            "value": 2.0,
+            "reason": "memory protection changes \u2014 shellcode staging"
+          },
+          {
+            "feature": "evade_antidebug_calls",
+            "impact": -0.8894,
+            "value": 1.0,
+            "reason": "advanced anti-debugging techniques"
+          },
+          {
+            "feature": "evade_sleep_calls",
+            "impact": -0.7585,
+            "value": 0.0,
+            "reason": "sleep calls \u2014 sandbox timeout evasion"
+          },
+          {
+            "feature": "cat_system",
+            "impact": -0.656,
+            "value": 84.0,
+            "reason": "heavy system-level API usage"
+          },
+          {
+            "feature": "timestamp",
+            "value": 1691721615.0,
+            "shap_value": -3.5587704181671143
+          },
+          {
+            "feature": "image_base",
+            "value": 6442450944.0,
+            "shap_value": -1.6813135147094727
+          },
+          {
+            "feature": "characteristics",
+            "value": 8226.0,
+            "shap_value": -0.8710574507713318
+          },
+          {
+            "feature": "subsystem",
+            "value": 3.0,
+            "shap_value": -0.5064590573310852
+          },
+          {
+            "feature": "num_exported_functions",
+            "value": 5.0,
+            "shap_value": -0.4317089915275574
+          }
+        ],
+        "evasion_signals": {
+          "evade_sleep_calls": 0,
+          "evade_sleep_total_ms": 0,
+          "evade_cpuid_calls": 0,
+          "evade_debugger_check": 0,
+          "evade_antidebug_calls": 1,
+          "evade_proc_enum": 1,
+          "evade_username_check": 0,
+          "evade_computername_check": 0,
+          "evade_vm_artifact_strings": 0,
+          "evade_lolbin_count": 1,
+          "evade_process_hollowing": 1,
+          "evade_injection_apis": 2,
+          "evade_timing_apis": 0,
+          "evade_nop_sled": 5,
+          "evade_memory_protect": 2,
+          "evade_virtual_alloc": 2,
+          "evade_score": 5
+        },
+        "suggestions": [
+          "No immediate action required."
+        ],
+        "verdict": "benign"
+      },
+      "result_json_path": "/home/cape/Malwise/src/results/scan_e5afe316.json"
+    }
+  },
+  "061f4bb0": {
+    "analysis_id": "061f4bb0",
+    "status": "completed",
+    "detection_result": {
+      "final_prediction": "benign",
+      "confidence": 0.9973,
+      "static_confidence": 0.0006210183491930366,
+      "dynamic_confidence": 0.0041,
+      "evasion_probability": null,
+      "fused_probability": 0.0027,
+      "risk_level": "LOW",
+      "decision_source": "fusion",
+      "file_name": "061f4bb0_17779098e34634b2e205945a52f7fe3c8c932b4b10c9226024a8a89e37d2883f.exe",
+      "file_size": 2612224,
+      "analysis_timestamp": "2026-05-15T18:41:14.705852"
+    },
+    "static_analysis": {
+      "executed": true,
+      "probability": 0.0006210183491930366,
+      "prediction": "benign",
+      "confidence_zone": "confident_benign",
+      "top_features": [
+        {
+          "feature": "timestamp",
+          "value": 1776512764.0,
+          "shap_value": -2.834655284881592
+        },
+        {
+          "feature": "image_base",
+          "value": 6442450944.0,
+          "shap_value": -1.7152870893478394
+        },
+        {
+          "feature": "num_exported_functions",
+          "value": 120.0,
+          "shap_value": -0.9252601265907288
+        },
+        {
+          "feature": "characteristics",
+          "value": 8226.0,
+          "shap_value": -0.8338181972503662
+        },
+        {
+          "feature": "max_string_length",
+          "value": 963734.0,
+          "shap_value": 0.5692386031150818
+        }
+      ]
+    },
+    "dynamic_analysis": {
+      "executed": true,
+      "skipped": false,
+      "skip_reason": null,
+      "probability": 0.0041,
+      "prediction": "benign",
+      "top_features": [
+        {
+          "feature": "fs_files_written",
+          "impact": -1.5454,
+          "value": 0.0,
+          "reason": "files written to disk during execution"
+        },
+        {
+          "feature": "cat_filesystem",
+          "impact": -0.9231,
+          "value": 8.0,
+          "reason": "heavy filesystem access activity"
+        },
+        {
+          "feature": "evade_sleep_calls",
+          "impact": -0.8359,
+          "value": 0.0,
+          "reason": "sleep calls \u2014 sandbox timeout evasion"
+        },
+        {
+          "feature": "cat_system",
+          "impact": -0.7527,
+          "value": 132.0,
+          "reason": "heavy system-level API usage"
+        },
+        {
+          "feature": "evade_antidebug_calls",
+          "impact": -0.6455,
+          "value": 1.0,
+          "reason": "advanced anti-debugging techniques"
+        }
+      ],
+      "evasion_signals": {
+        "evade_sleep_calls": 0,
+        "evade_sleep_total_ms": 0,
+        "evade_cpuid_calls": 0,
+        "evade_debugger_check": 1,
+        "evade_antidebug_calls": 1,
+        "evade_proc_enum": 3,
+        "evade_username_check": 0,
+        "evade_computername_check": 0,
+        "evade_vm_artifact_strings": 0,
+        "evade_lolbin_count": 1,
+        "evade_process_hollowing": 1,
+        "evade_injection_apis": 28,
+        "evade_timing_apis": 0,
+        "evade_nop_sled": 6,
+        "evade_memory_protect": 33,
+        "evade_virtual_alloc": 26,
+        "evade_score": 6
+      },
+      "mode": "dynamic",
+      "scan_time_ms": 167818
+    },
+    "evasion_analysis": {
+      "executed": true,
+      "probability": null,
+      "prediction": null,
+      "signals": {
+        "evade_sleep_calls": 0,
+        "evade_sleep_total_ms": 0,
+        "evade_cpuid_calls": 0,
+        "evade_debugger_check": 1,
+        "evade_antidebug_calls": 1,
+        "evade_proc_enum": 3,
+        "evade_username_check": 0,
+        "evade_computername_check": 0,
+        "evade_vm_artifact_strings": 0,
+        "evade_lolbin_count": 1,
+        "evade_process_hollowing": 1,
+        "evade_injection_apis": 28,
+        "evade_timing_apis": 0,
+        "evade_nop_sled": 6,
+        "evade_memory_protect": 33,
+        "evade_virtual_alloc": 26,
+        "evade_score": 6
+      },
+      "evade_score": 6
+    },
+    "unified_explanation": {
+      "prediction": "benign",
+      "confidence": 0.9973,
+      "summary": "File assessed as benign with 99.7% confidence. No significant malicious indicators found.",
+      "top_factors": [
+        {
+          "name": "fs_files_written",
+          "value": 0.0,
+          "impact": null,
+          "reason": "files written to disk during execution"
+        },
+        {
+          "name": "cat_filesystem",
+          "value": 8.0,
+          "impact": null,
+          "reason": "heavy filesystem access activity"
+        },
+        {
+          "name": "evade_sleep_calls",
+          "value": 0.0,
+          "impact": null,
+          "reason": "sleep calls \u2014 sandbox timeout evasion"
+        },
+        {
+          "name": "cat_system",
+          "value": 132.0,
+          "impact": null,
+          "reason": "heavy system-level API usage"
+        },
+        {
+          "name": "evade_antidebug_calls",
+          "value": 1.0,
+          "impact": null,
+          "reason": "advanced anti-debugging techniques"
+        },
+        {
+          "name": "timestamp",
+          "value": 1776512764.0,
+          "impact": -2.834655284881592,
+          "reason": null
+        },
+        {
+          "name": "image_base",
+          "value": 6442450944.0,
+          "impact": -1.7152870893478394,
+          "reason": null
+        },
+        {
+          "name": "num_exported_functions",
+          "value": 120.0,
+          "impact": -0.9252601265907288,
+          "reason": null
+        },
+        {
+          "name": "characteristics",
+          "value": 8226.0,
+          "impact": -0.8338181972503662,
+          "reason": null
+        },
+        {
+          "name": "max_string_length",
+          "value": 963734.0,
+          "impact": 0.5692386031150818,
+          "reason": null
+        }
+      ],
+      "recommendations": [
+        "No immediate action required."
+      ],
+      "recommended_action": null,
+      "risk_assessment": {
+        "level": "LOW",
+        "score": 0.0027,
+        "fused_score": 0.0027,
+        "decision_source": "fusion",
+        "reason": "fusion(static=0.001 \u00d7 0.4 + dynamic=0.004 \u00d7 0.6) = 0.003"
+      },
+      "evasion_warning": true,
+      "evasion_warning_msg": "This sample triggered 6/13 evasion signals (evade_debugger_check, evade_antidebug_calls, evade_proc_enum, evade_lolbin_count). It may have detected the sandbox and suppressed its behavior. Manual review or re-analysis in a different environment is recommended."
+    },
+    "raw_result": {
+      "scan_id": "554869a6",
+      "timestamp": "2026-05-15T18:41:14.705852",
+      "file_metadata": {
+        "file_name": "061f4bb0_17779098e34634b2e205945a52f7fe3c8c932b4b10c9226024a8a89e37d2883f.exe",
+        "file_path": "/home/cape/Malwise/temp_uploads/061f4bb0_17779098e34634b2e205945a52f7fe3c8c932b4b10c9226024a8a89e37d2883f.exe",
+        "file_size": 2612224,
+        "file_extension": ".exe"
+      },
+      "static_analysis": {
+        "executed": true,
+        "probability": 0.0006210183491930366,
+        "prediction": "benign",
+        "confidence_zone": "confident_benign",
+        "top_features": [
+          {
+            "feature": "timestamp",
+            "value": 1776512764.0,
+            "shap_value": -2.834655284881592
+          },
+          {
+            "feature": "image_base",
+            "value": 6442450944.0,
+            "shap_value": -1.7152870893478394
+          },
+          {
+            "feature": "num_exported_functions",
+            "value": 120.0,
+            "shap_value": -0.9252601265907288
+          },
+          {
+            "feature": "characteristics",
+            "value": 8226.0,
+            "shap_value": -0.8338181972503662
+          },
+          {
+            "feature": "max_string_length",
+            "value": 963734.0,
+            "shap_value": 0.5692386031150818
+          }
+        ]
+      },
+      "dynamic_analysis": {
+        "executed": true,
+        "skipped": false,
+        "skip_reason": null,
+        "probability": 0.0041,
+        "prediction": "benign",
+        "top_features": [
+          {
+            "feature": "fs_files_written",
+            "impact": -1.5454,
+            "value": 0.0,
+            "reason": "files written to disk during execution"
+          },
+          {
+            "feature": "cat_filesystem",
+            "impact": -0.9231,
+            "value": 8.0,
+            "reason": "heavy filesystem access activity"
+          },
+          {
+            "feature": "evade_sleep_calls",
+            "impact": -0.8359,
+            "value": 0.0,
+            "reason": "sleep calls \u2014 sandbox timeout evasion"
+          },
+          {
+            "feature": "cat_system",
+            "impact": -0.7527,
+            "value": 132.0,
+            "reason": "heavy system-level API usage"
+          },
+          {
+            "feature": "evade_antidebug_calls",
+            "impact": -0.6455,
+            "value": 1.0,
+            "reason": "advanced anti-debugging techniques"
+          }
+        ],
+        "evasion_signals": {
+          "evade_sleep_calls": 0,
+          "evade_sleep_total_ms": 0,
+          "evade_cpuid_calls": 0,
+          "evade_debugger_check": 1,
+          "evade_antidebug_calls": 1,
+          "evade_proc_enum": 3,
+          "evade_username_check": 0,
+          "evade_computername_check": 0,
+          "evade_vm_artifact_strings": 0,
+          "evade_lolbin_count": 1,
+          "evade_process_hollowing": 1,
+          "evade_injection_apis": 28,
+          "evade_timing_apis": 0,
+          "evade_nop_sled": 6,
+          "evade_memory_protect": 33,
+          "evade_virtual_alloc": 26,
+          "evade_score": 6
+        },
+        "mode": "dynamic",
+        "scan_time_ms": 167818
+      },
+      "evasion_analysis": {
+        "executed": true,
+        "probability": null,
+        "prediction": null,
+        "signals": {
+          "evade_sleep_calls": 0,
+          "evade_sleep_total_ms": 0,
+          "evade_cpuid_calls": 0,
+          "evade_debugger_check": 1,
+          "evade_antidebug_calls": 1,
+          "evade_proc_enum": 3,
+          "evade_username_check": 0,
+          "evade_computername_check": 0,
+          "evade_vm_artifact_strings": 0,
+          "evade_lolbin_count": 1,
+          "evade_process_hollowing": 1,
+          "evade_injection_apis": 28,
+          "evade_timing_apis": 0,
+          "evade_nop_sled": 6,
+          "evade_memory_protect": 33,
+          "evade_virtual_alloc": 26,
+          "evade_score": 6
+        },
+        "evade_score": 6
+      },
+      "final_decision": {
+        "prediction": "benign",
+        "confidence": 0.9973,
+        "fusion_score": 0.0027,
+        "static_probability": 0.0006,
+        "dynamic_probability": 0.0041,
+        "decision_source": "fusion",
+        "reason": "fusion(static=0.001 \u00d7 0.4 + dynamic=0.004 \u00d7 0.6) = 0.003",
+        "risk_level": "LOW",
+        "risk_score": 0.0027,
+        "fused_probability": 0.0027,
+        "evasion_warning": true,
+        "evasion_warning_msg": "This sample triggered 6/13 evasion signals (evade_debugger_check, evade_antidebug_calls, evade_proc_enum, evade_lolbin_count). It may have detected the sandbox and suppressed its behavior. Manual review or re-analysis in a different environment is recommended."
+      },
+      "explainability": {
+        "summary": "File assessed as benign with 99.7% confidence. No significant malicious indicators found.",
+        "confidence": 0.9973,
+        "top_features": [
+          {
+            "feature": "fs_files_written",
+            "impact": -1.5454,
+            "value": 0.0,
+            "reason": "files written to disk during execution"
+          },
+          {
+            "feature": "cat_filesystem",
+            "impact": -0.9231,
+            "value": 8.0,
+            "reason": "heavy filesystem access activity"
+          },
+          {
+            "feature": "evade_sleep_calls",
+            "impact": -0.8359,
+            "value": 0.0,
+            "reason": "sleep calls \u2014 sandbox timeout evasion"
+          },
+          {
+            "feature": "cat_system",
+            "impact": -0.7527,
+            "value": 132.0,
+            "reason": "heavy system-level API usage"
+          },
+          {
+            "feature": "evade_antidebug_calls",
+            "impact": -0.6455,
+            "value": 1.0,
+            "reason": "advanced anti-debugging techniques"
+          },
+          {
+            "feature": "timestamp",
+            "value": 1776512764.0,
+            "shap_value": -2.834655284881592
+          },
+          {
+            "feature": "image_base",
+            "value": 6442450944.0,
+            "shap_value": -1.7152870893478394
+          },
+          {
+            "feature": "num_exported_functions",
+            "value": 120.0,
+            "shap_value": -0.9252601265907288
+          },
+          {
+            "feature": "characteristics",
+            "value": 8226.0,
+            "shap_value": -0.8338181972503662
+          },
+          {
+            "feature": "max_string_length",
+            "value": 963734.0,
+            "shap_value": 0.5692386031150818
+          }
+        ],
+        "evasion_signals": {
+          "evade_sleep_calls": 0,
+          "evade_sleep_total_ms": 0,
+          "evade_cpuid_calls": 0,
+          "evade_debugger_check": 1,
+          "evade_antidebug_calls": 1,
+          "evade_proc_enum": 3,
+          "evade_username_check": 0,
+          "evade_computername_check": 0,
+          "evade_vm_artifact_strings": 0,
+          "evade_lolbin_count": 1,
+          "evade_process_hollowing": 1,
+          "evade_injection_apis": 28,
+          "evade_timing_apis": 0,
+          "evade_nop_sled": 6,
+          "evade_memory_protect": 33,
+          "evade_virtual_alloc": 26,
+          "evade_score": 6
+        },
+        "suggestions": [
+          "No immediate action required."
+        ],
+        "verdict": "benign"
+      },
+      "result_json_path": "/home/cape/Malwise/src/results/scan_554869a6.json"
+    }
+  },
+  "4ad95ed5": {
+    "analysis_id": "4ad95ed5",
+    "status": "completed",
+    "detection_result": {
+      "final_prediction": "malware",
+      "confidence": 0.9918,
+      "static_confidence": 0.9990690350532532,
+      "dynamic_confidence": 0.987,
+      "evasion_probability": null,
+      "fused_probability": 0.9918,
+      "risk_level": "CRITICAL",
+      "decision_source": "fusion",
+      "file_name": "4ad95ed5_VirusShare_6ffd47c36eec503bede67c41da996c1a",
+      "file_size": 351314,
+      "analysis_timestamp": "2026-05-15T18:50:49.693383"
+    },
+    "static_analysis": {
+      "executed": true,
+      "probability": 0.9990690350532532,
+      "prediction": "malware",
+      "confidence_zone": "confident_malware",
+      "top_features": [
+        {
+          "feature": "image_base",
+          "value": 4194304.0,
+          "shap_value": 1.7168253660202026
+        },
+        {
+          "feature": "characteristics",
+          "value": 271.0,
+          "shap_value": 1.2426469326019287
+        },
+        {
+          "feature": "avg_string_length",
+          "value": 5.988200589970502,
+          "shap_value": 0.508597731590271
+        },
+        {
+          "feature": "num_imported_dlls",
+          "value": 1.0,
+          "shap_value": 0.47935399413108826
+        },
+        {
+          "feature": "minor_linker_version",
+          "value": 0.0,
+          "shap_value": 0.4230577051639557
+        }
+      ]
+    },
+    "dynamic_analysis": {
+      "executed": true,
+      "skipped": false,
+      "skip_reason": null,
+      "probability": 0.987,
+      "prediction": "malware",
+      "top_features": [
+        {
+          "feature": "evade_sleep_calls",
+          "impact": 1.2638,
+          "value": 4.0,
+          "reason": "sleep calls \u2014 sandbox timeout evasion"
+        },
+        {
+          "feature": "evade_antidebug_calls",
+          "impact": 0.7803,
+          "value": 0.0,
+          "reason": "advanced anti-debugging techniques"
+        },
+        {
+          "feature": "cape_payload_count",
+          "impact": 0.7361,
+          "value": 1.0,
+          "reason": "payloads extracted by CAPE"
+        },
+        {
+          "feature": "fs_files_written",
+          "impact": 0.4716,
+          "value": 2.0,
+          "reason": "files written to disk during execution"
+        },
+        {
+          "feature": "cmd_executed_count",
+          "impact": 0.4179,
+          "value": 1.0,
+          "reason": "shell commands executed"
+        }
+      ],
+      "evasion_signals": {
+        "evade_sleep_calls": 4,
+        "evade_sleep_total_ms": 0.0,
+        "evade_cpuid_calls": 0,
+        "evade_debugger_check": 1,
+        "evade_antidebug_calls": 0,
+        "evade_proc_enum": 2,
+        "evade_username_check": 0,
+        "evade_computername_check": 0,
+        "evade_vm_artifact_strings": 0,
+        "evade_lolbin_count": 0,
+        "evade_process_hollowing": 1,
+        "evade_injection_apis": 41,
+        "evade_timing_apis": 0,
+        "evade_nop_sled": 5,
+        "evade_memory_protect": 47,
+        "evade_virtual_alloc": 41,
+        "evade_score": 5
+      },
+      "mode": "dynamic",
+      "scan_time_ms": 164950
+    },
+    "evasion_analysis": {
+      "executed": true,
+      "probability": null,
+      "prediction": null,
+      "signals": {
+        "evade_sleep_calls": 4,
+        "evade_sleep_total_ms": 0.0,
+        "evade_cpuid_calls": 0,
+        "evade_debugger_check": 1,
+        "evade_antidebug_calls": 0,
+        "evade_proc_enum": 2,
+        "evade_username_check": 0,
+        "evade_computername_check": 0,
+        "evade_vm_artifact_strings": 0,
+        "evade_lolbin_count": 0,
+        "evade_process_hollowing": 1,
+        "evade_injection_apis": 41,
+        "evade_timing_apis": 0,
+        "evade_nop_sled": 5,
+        "evade_memory_protect": 47,
+        "evade_virtual_alloc": 41,
+        "evade_score": 5
+      },
+      "evade_score": 5
+    },
+    "unified_explanation": {
+      "prediction": "malware",
+      "confidence": 0.9918,
+      "summary": "HIGH CONFIDENCE malware detection (confidence 99.2%). Both static PE analysis and dynamic sandbox behavior indicate malicious activity.",
+      "top_factors": [
+        {
+          "name": "evade_sleep_calls",
+          "value": 4.0,
+          "impact": null,
+          "reason": "sleep calls \u2014 sandbox timeout evasion"
+        },
+        {
+          "name": "evade_antidebug_calls",
+          "value": 0.0,
+          "impact": null,
+          "reason": "advanced anti-debugging techniques"
+        },
+        {
+          "name": "cape_payload_count",
+          "value": 1.0,
+          "impact": null,
+          "reason": "payloads extracted by CAPE"
+        },
+        {
+          "name": "fs_files_written",
+          "value": 2.0,
+          "impact": null,
+          "reason": "files written to disk during execution"
+        },
+        {
+          "name": "cmd_executed_count",
+          "value": 1.0,
+          "impact": null,
+          "reason": "shell commands executed"
+        },
+        {
+          "name": "image_base",
+          "value": 4194304.0,
+          "impact": 1.7168253660202026,
+          "reason": null
+        },
+        {
+          "name": "characteristics",
+          "value": 271.0,
+          "impact": 1.2426469326019287,
+          "reason": null
+        },
+        {
+          "name": "avg_string_length",
+          "value": 5.988200589970502,
+          "impact": 0.508597731590271,
+          "reason": null
+        },
+        {
+          "name": "num_imported_dlls",
+          "value": 1.0,
+          "impact": 0.47935399413108826,
+          "reason": null
+        },
+        {
+          "name": "minor_linker_version",
+          "value": 0.0,
+          "impact": 0.4230577051639557,
+          "reason": null
+        }
+      ],
+      "recommendations": [
+        "Quarantine the file immediately and prevent execution.",
+        "Check for lateral movement if the file was already run.",
+        "Report hash to threat intelligence platform.",
+        "High evasion score \u2014 file actively tries to avoid detection. Treat as sophisticated threat."
+      ],
+      "recommended_action": null,
+      "risk_assessment": {
+        "level": "CRITICAL",
+        "score": 0.9918,
+        "fused_score": 0.9918,
+        "decision_source": "fusion",
+        "reason": "fusion(static=0.999 \u00d7 0.4 + dynamic=0.987 \u00d7 0.6) = 0.992"
+      },
+      "evasion_warning": true,
+      "evasion_warning_msg": "This sample triggered 5/13 evasion signals (evade_sleep_calls, evade_debugger_check, evade_proc_enum, evade_process_hollowing). It may have detected the sandbox and suppressed its behavior. Manual review or re-analysis in a different environment is recommended."
+    },
+    "raw_result": {
+      "scan_id": "6db16198",
+      "timestamp": "2026-05-15T18:50:49.693383",
+      "file_metadata": {
+        "file_name": "4ad95ed5_VirusShare_6ffd47c36eec503bede67c41da996c1a",
+        "file_path": "/home/cape/Malwise/temp_uploads/4ad95ed5_VirusShare_6ffd47c36eec503bede67c41da996c1a",
+        "file_size": 351314,
+        "file_extension": ""
+      },
+      "static_analysis": {
+        "executed": true,
+        "probability": 0.9990690350532532,
+        "prediction": "malware",
+        "confidence_zone": "confident_malware",
+        "top_features": [
+          {
+            "feature": "image_base",
+            "value": 4194304.0,
+            "shap_value": 1.7168253660202026
+          },
+          {
+            "feature": "characteristics",
+            "value": 271.0,
+            "shap_value": 1.2426469326019287
+          },
+          {
+            "feature": "avg_string_length",
+            "value": 5.988200589970502,
+            "shap_value": 0.508597731590271
+          },
+          {
+            "feature": "num_imported_dlls",
+            "value": 1.0,
+            "shap_value": 0.47935399413108826
+          },
+          {
+            "feature": "minor_linker_version",
+            "value": 0.0,
+            "shap_value": 0.4230577051639557
+          }
+        ]
+      },
+      "dynamic_analysis": {
+        "executed": true,
+        "skipped": false,
+        "skip_reason": null,
+        "probability": 0.987,
+        "prediction": "malware",
+        "top_features": [
+          {
+            "feature": "evade_sleep_calls",
+            "impact": 1.2638,
+            "value": 4.0,
+            "reason": "sleep calls \u2014 sandbox timeout evasion"
+          },
+          {
+            "feature": "evade_antidebug_calls",
+            "impact": 0.7803,
+            "value": 0.0,
+            "reason": "advanced anti-debugging techniques"
+          },
+          {
+            "feature": "cape_payload_count",
+            "impact": 0.7361,
+            "value": 1.0,
+            "reason": "payloads extracted by CAPE"
+          },
+          {
+            "feature": "fs_files_written",
+            "impact": 0.4716,
+            "value": 2.0,
+            "reason": "files written to disk during execution"
+          },
+          {
+            "feature": "cmd_executed_count",
+            "impact": 0.4179,
+            "value": 1.0,
+            "reason": "shell commands executed"
+          }
+        ],
+        "evasion_signals": {
+          "evade_sleep_calls": 4,
+          "evade_sleep_total_ms": 0.0,
+          "evade_cpuid_calls": 0,
+          "evade_debugger_check": 1,
+          "evade_antidebug_calls": 0,
+          "evade_proc_enum": 2,
+          "evade_username_check": 0,
+          "evade_computername_check": 0,
+          "evade_vm_artifact_strings": 0,
+          "evade_lolbin_count": 0,
+          "evade_process_hollowing": 1,
+          "evade_injection_apis": 41,
+          "evade_timing_apis": 0,
+          "evade_nop_sled": 5,
+          "evade_memory_protect": 47,
+          "evade_virtual_alloc": 41,
+          "evade_score": 5
+        },
+        "mode": "dynamic",
+        "scan_time_ms": 164950
+      },
+      "evasion_analysis": {
+        "executed": true,
+        "probability": null,
+        "prediction": null,
+        "signals": {
+          "evade_sleep_calls": 4,
+          "evade_sleep_total_ms": 0.0,
+          "evade_cpuid_calls": 0,
+          "evade_debugger_check": 1,
+          "evade_antidebug_calls": 0,
+          "evade_proc_enum": 2,
+          "evade_username_check": 0,
+          "evade_computername_check": 0,
+          "evade_vm_artifact_strings": 0,
+          "evade_lolbin_count": 0,
+          "evade_process_hollowing": 1,
+          "evade_injection_apis": 41,
+          "evade_timing_apis": 0,
+          "evade_nop_sled": 5,
+          "evade_memory_protect": 47,
+          "evade_virtual_alloc": 41,
+          "evade_score": 5
+        },
+        "evade_score": 5
+      },
+      "final_decision": {
+        "prediction": "malware",
+        "confidence": 0.9918,
+        "fusion_score": 0.9918,
+        "static_probability": 0.9991,
+        "dynamic_probability": 0.987,
+        "decision_source": "fusion",
+        "reason": "fusion(static=0.999 \u00d7 0.4 + dynamic=0.987 \u00d7 0.6) = 0.992",
+        "risk_level": "CRITICAL",
+        "risk_score": 0.9918,
+        "fused_probability": 0.9918,
+        "evasion_warning": true,
+        "evasion_warning_msg": "This sample triggered 5/13 evasion signals (evade_sleep_calls, evade_debugger_check, evade_proc_enum, evade_process_hollowing). It may have detected the sandbox and suppressed its behavior. Manual review or re-analysis in a different environment is recommended."
+      },
+      "explainability": {
+        "summary": "HIGH CONFIDENCE malware detection (confidence 99.2%). Both static PE analysis and dynamic sandbox behavior indicate malicious activity.",
+        "confidence": 0.9918,
+        "top_features": [
+          {
+            "feature": "evade_sleep_calls",
+            "impact": 1.2638,
+            "value": 4.0,
+            "reason": "sleep calls \u2014 sandbox timeout evasion"
+          },
+          {
+            "feature": "evade_antidebug_calls",
+            "impact": 0.7803,
+            "value": 0.0,
+            "reason": "advanced anti-debugging techniques"
+          },
+          {
+            "feature": "cape_payload_count",
+            "impact": 0.7361,
+            "value": 1.0,
+            "reason": "payloads extracted by CAPE"
+          },
+          {
+            "feature": "fs_files_written",
+            "impact": 0.4716,
+            "value": 2.0,
+            "reason": "files written to disk during execution"
+          },
+          {
+            "feature": "cmd_executed_count",
+            "impact": 0.4179,
+            "value": 1.0,
+            "reason": "shell commands executed"
+          },
+          {
+            "feature": "image_base",
+            "value": 4194304.0,
+            "shap_value": 1.7168253660202026
+          },
+          {
+            "feature": "characteristics",
+            "value": 271.0,
+            "shap_value": 1.2426469326019287
+          },
+          {
+            "feature": "avg_string_length",
+            "value": 5.988200589970502,
+            "shap_value": 0.508597731590271
+          },
+          {
+            "feature": "num_imported_dlls",
+            "value": 1.0,
+            "shap_value": 0.47935399413108826
+          },
+          {
+            "feature": "minor_linker_version",
+            "value": 0.0,
+            "shap_value": 0.4230577051639557
+          }
+        ],
+        "evasion_signals": {
+          "evade_sleep_calls": 4,
+          "evade_sleep_total_ms": 0.0,
+          "evade_cpuid_calls": 0,
+          "evade_debugger_check": 1,
+          "evade_antidebug_calls": 0,
+          "evade_proc_enum": 2,
+          "evade_username_check": 0,
+          "evade_computername_check": 0,
+          "evade_vm_artifact_strings": 0,
+          "evade_lolbin_count": 0,
+          "evade_process_hollowing": 1,
+          "evade_injection_apis": 41,
+          "evade_timing_apis": 0,
+          "evade_nop_sled": 5,
+          "evade_memory_protect": 47,
+          "evade_virtual_alloc": 41,
+          "evade_score": 5
+        },
+        "suggestions": [
+          "Quarantine the file immediately and prevent execution.",
+          "Check for lateral movement if the file was already run.",
+          "Report hash to threat intelligence platform.",
+          "High evasion score \u2014 file actively tries to avoid detection. Treat as sophisticated threat."
+        ],
+        "verdict": "malware"
+      },
+      "result_json_path": "/home/cape/Malwise/src/results/scan_6db16198.json"
+    }
+  },
+  "64053963": {
+    "analysis_id": "64053963",
+    "status": "completed",
+    "detection_result": {
+      "final_prediction": "malware",
+      "confidence": 0.5637,
+      "static_confidence": 0.0002485102158971131,
+      "dynamic_confidence": 0.9394,
+      "evasion_probability": null,
+      "fused_probability": 0.5637,
+      "risk_level": "MEDIUM",
+      "decision_source": "fusion",
+      "file_name": "64053963_d9fbcad42aaf846845c6c04550e5c010903112eedccd901c43c0a7a9be1bf2eb.exe",
+      "file_size": 312528,
+      "analysis_timestamp": "2026-05-15T18:59:23.521982"
+    },
+    "static_analysis": {
+      "executed": true,
+      "probability": 0.0002485102158971131,
+      "prediction": "benign",
+      "confidence_zone": "confident_benign",
+      "top_features": [
+        {
+          "feature": "timestamp",
+          "value": 1744137249.0,
+          "shap_value": -5.94338846206665
+        },
+        {
+          "feature": "minor_linker_version",
+          "value": 40.0,
+          "shap_value": -1.4767708778381348
+        },
+        {
+          "feature": "image_base",
+          "value": 4194304.0,
+          "shap_value": 1.168581485748291
+        },
+        {
+          "feature": "characteristics",
+          "value": 258.0,
+          "shap_value": 1.04555082321167
+        },
+        {
+          "feature": "num_urls",
+          "value": 17.0,
+          "shap_value": -0.7308597564697266
+        }
+      ]
+    },
+    "dynamic_analysis": {
+      "executed": true,
+      "skipped": false,
+      "skip_reason": null,
+      "probability": 0.9394,
+      "prediction": "malware",
+      "top_features": [
+        {
+          "feature": "evade_sleep_calls",
+          "impact": 1.0827,
+          "value": 344.0,
+          "reason": "sleep calls \u2014 sandbox timeout evasion"
+        },
+        {
+          "feature": "cat_com",
+          "impact": -0.8604,
+          "value": 123.0,
+          "reason": "COM object interaction observed"
+        },
+        {
+          "feature": "proc_max_depth",
+          "impact": 0.6571,
+          "value": 2.0,
+          "reason": "deep process tree \u2014 child processes spawned"
+        },
+        {
+          "feature": "cape_payload_count",
+          "impact": 0.6209,
+          "value": 3.0,
+          "reason": "payloads extracted by CAPE"
+        },
+        {
+          "feature": "evade_antidebug_calls",
+          "impact": -0.4588,
+          "value": 2.0,
+          "reason": "advanced anti-debugging techniques"
+        }
+      ],
+      "evasion_signals": {
+        "evade_sleep_calls": 344,
+        "evade_sleep_total_ms": 0.0,
+        "evade_cpuid_calls": 0,
+        "evade_debugger_check": 6,
+        "evade_antidebug_calls": 2,
+        "evade_proc_enum": 18,
+        "evade_username_check": 0,
+        "evade_computername_check": 1,
+        "evade_vm_artifact_strings": 0,
+        "evade_lolbin_count": 0,
+        "evade_process_hollowing": 1,
+        "evade_injection_apis": 1360,
+        "evade_timing_apis": 0,
+        "evade_nop_sled": 29,
+        "evade_memory_protect": 427,
+        "evade_virtual_alloc": 1330,
+        "evade_score": 7
+      },
+      "mode": "dynamic",
+      "scan_time_ms": 118516
+    },
+    "evasion_analysis": {
+      "executed": true,
+      "probability": null,
+      "prediction": null,
+      "signals": {
+        "evade_sleep_calls": 344,
+        "evade_sleep_total_ms": 0.0,
+        "evade_cpuid_calls": 0,
+        "evade_debugger_check": 6,
+        "evade_antidebug_calls": 2,
+        "evade_proc_enum": 18,
+        "evade_username_check": 0,
+        "evade_computername_check": 1,
+        "evade_vm_artifact_strings": 0,
+        "evade_lolbin_count": 0,
+        "evade_process_hollowing": 1,
+        "evade_injection_apis": 1360,
+        "evade_timing_apis": 0,
+        "evade_nop_sled": 29,
+        "evade_memory_protect": 427,
+        "evade_virtual_alloc": 1330,
+        "evade_score": 7
+      },
+      "evade_score": 7
+    },
+    "unified_explanation": {
+      "prediction": "malware",
+      "confidence": 0.5637,
+      "summary": "Malware detected with 56.4% confidence. Behavioral analysis confirmed suspicious activity.",
+      "top_factors": [
+        {
+          "name": "evade_sleep_calls",
+          "value": 344.0,
+          "impact": null,
+          "reason": "sleep calls \u2014 sandbox timeout evasion"
+        },
+        {
+          "name": "cat_com",
+          "value": 123.0,
+          "impact": null,
+          "reason": "COM object interaction observed"
+        },
+        {
+          "name": "proc_max_depth",
+          "value": 2.0,
+          "impact": null,
+          "reason": "deep process tree \u2014 child processes spawned"
+        },
+        {
+          "name": "cape_payload_count",
+          "value": 3.0,
+          "impact": null,
+          "reason": "payloads extracted by CAPE"
+        },
+        {
+          "name": "evade_antidebug_calls",
+          "value": 2.0,
+          "impact": null,
+          "reason": "advanced anti-debugging techniques"
+        },
+        {
+          "name": "timestamp",
+          "value": 1744137249.0,
+          "impact": -5.94338846206665,
+          "reason": null
+        },
+        {
+          "name": "minor_linker_version",
+          "value": 40.0,
+          "impact": -1.4767708778381348,
+          "reason": null
+        },
+        {
+          "name": "image_base",
+          "value": 4194304.0,
+          "impact": 1.168581485748291,
+          "reason": null
+        },
+        {
+          "name": "characteristics",
+          "value": 258.0,
+          "impact": 1.04555082321167,
+          "reason": null
+        },
+        {
+          "name": "num_urls",
+          "value": 17.0,
+          "impact": -0.7308597564697266,
+          "reason": null
+        }
+      ],
+      "recommendations": [
+        "Quarantine the file immediately and prevent execution.",
+        "Check for lateral movement if the file was already run.",
+        "Report hash to threat intelligence platform.",
+        "High evasion score \u2014 file actively tries to avoid detection. Treat as sophisticated threat."
+      ],
+      "recommended_action": null,
+      "risk_assessment": {
+        "level": "MEDIUM",
+        "score": 0.5637,
+        "fused_score": 0.5637,
+        "decision_source": "fusion",
+        "reason": "fusion(static=0.000 \u00d7 0.4 + dynamic=0.939 \u00d7 0.6) = 0.564"
+      },
+      "evasion_warning": true,
+      "evasion_warning_msg": "This sample triggered 7/13 evasion signals (evade_sleep_calls, evade_debugger_check, evade_antidebug_calls, evade_proc_enum). It may have detected the sandbox and suppressed its behavior. Manual review or re-analysis in a different environment is recommended."
+    },
+    "raw_result": {
+      "scan_id": "7ee420fc",
+      "timestamp": "2026-05-15T18:59:23.521982",
+      "file_metadata": {
+        "file_name": "64053963_d9fbcad42aaf846845c6c04550e5c010903112eedccd901c43c0a7a9be1bf2eb.exe",
+        "file_path": "/home/cape/Malwise/temp_uploads/64053963_d9fbcad42aaf846845c6c04550e5c010903112eedccd901c43c0a7a9be1bf2eb.exe",
+        "file_size": 312528,
+        "file_extension": ".exe"
+      },
+      "static_analysis": {
+        "executed": true,
+        "probability": 0.0002485102158971131,
+        "prediction": "benign",
+        "confidence_zone": "confident_benign",
+        "top_features": [
+          {
+            "feature": "timestamp",
+            "value": 1744137249.0,
+            "shap_value": -5.94338846206665
+          },
+          {
+            "feature": "minor_linker_version",
+            "value": 40.0,
+            "shap_value": -1.4767708778381348
+          },
+          {
+            "feature": "image_base",
+            "value": 4194304.0,
+            "shap_value": 1.168581485748291
+          },
+          {
+            "feature": "characteristics",
+            "value": 258.0,
+            "shap_value": 1.04555082321167
+          },
+          {
+            "feature": "num_urls",
+            "value": 17.0,
+            "shap_value": -0.7308597564697266
+          }
+        ]
+      },
+      "dynamic_analysis": {
+        "executed": true,
+        "skipped": false,
+        "skip_reason": null,
+        "probability": 0.9394,
+        "prediction": "malware",
+        "top_features": [
+          {
+            "feature": "evade_sleep_calls",
+            "impact": 1.0827,
+            "value": 344.0,
+            "reason": "sleep calls \u2014 sandbox timeout evasion"
+          },
+          {
+            "feature": "cat_com",
+            "impact": -0.8604,
+            "value": 123.0,
+            "reason": "COM object interaction observed"
+          },
+          {
+            "feature": "proc_max_depth",
+            "impact": 0.6571,
+            "value": 2.0,
+            "reason": "deep process tree \u2014 child processes spawned"
+          },
+          {
+            "feature": "cape_payload_count",
+            "impact": 0.6209,
+            "value": 3.0,
+            "reason": "payloads extracted by CAPE"
+          },
+          {
+            "feature": "evade_antidebug_calls",
+            "impact": -0.4588,
+            "value": 2.0,
+            "reason": "advanced anti-debugging techniques"
+          }
+        ],
+        "evasion_signals": {
+          "evade_sleep_calls": 344,
+          "evade_sleep_total_ms": 0.0,
+          "evade_cpuid_calls": 0,
+          "evade_debugger_check": 6,
+          "evade_antidebug_calls": 2,
+          "evade_proc_enum": 18,
+          "evade_username_check": 0,
+          "evade_computername_check": 1,
+          "evade_vm_artifact_strings": 0,
+          "evade_lolbin_count": 0,
+          "evade_process_hollowing": 1,
+          "evade_injection_apis": 1360,
+          "evade_timing_apis": 0,
+          "evade_nop_sled": 29,
+          "evade_memory_protect": 427,
+          "evade_virtual_alloc": 1330,
+          "evade_score": 7
+        },
+        "mode": "dynamic",
+        "scan_time_ms": 118516
+      },
+      "evasion_analysis": {
+        "executed": true,
+        "probability": null,
+        "prediction": null,
+        "signals": {
+          "evade_sleep_calls": 344,
+          "evade_sleep_total_ms": 0.0,
+          "evade_cpuid_calls": 0,
+          "evade_debugger_check": 6,
+          "evade_antidebug_calls": 2,
+          "evade_proc_enum": 18,
+          "evade_username_check": 0,
+          "evade_computername_check": 1,
+          "evade_vm_artifact_strings": 0,
+          "evade_lolbin_count": 0,
+          "evade_process_hollowing": 1,
+          "evade_injection_apis": 1360,
+          "evade_timing_apis": 0,
+          "evade_nop_sled": 29,
+          "evade_memory_protect": 427,
+          "evade_virtual_alloc": 1330,
+          "evade_score": 7
+        },
+        "evade_score": 7
+      },
+      "final_decision": {
+        "prediction": "malware",
+        "confidence": 0.5637,
+        "fusion_score": 0.5637,
+        "static_probability": 0.0002,
+        "dynamic_probability": 0.9394,
+        "decision_source": "fusion",
+        "reason": "fusion(static=0.000 \u00d7 0.4 + dynamic=0.939 \u00d7 0.6) = 0.564",
+        "risk_level": "MEDIUM",
+        "risk_score": 0.5637,
+        "fused_probability": 0.5637,
+        "evasion_warning": true,
+        "evasion_warning_msg": "This sample triggered 7/13 evasion signals (evade_sleep_calls, evade_debugger_check, evade_antidebug_calls, evade_proc_enum). It may have detected the sandbox and suppressed its behavior. Manual review or re-analysis in a different environment is recommended."
+      },
+      "explainability": {
+        "summary": "Malware detected with 56.4% confidence. Behavioral analysis confirmed suspicious activity.",
+        "confidence": 0.5637,
+        "top_features": [
+          {
+            "feature": "evade_sleep_calls",
+            "impact": 1.0827,
+            "value": 344.0,
+            "reason": "sleep calls \u2014 sandbox timeout evasion"
+          },
+          {
+            "feature": "cat_com",
+            "impact": -0.8604,
+            "value": 123.0,
+            "reason": "COM object interaction observed"
+          },
+          {
+            "feature": "proc_max_depth",
+            "impact": 0.6571,
+            "value": 2.0,
+            "reason": "deep process tree \u2014 child processes spawned"
+          },
+          {
+            "feature": "cape_payload_count",
+            "impact": 0.6209,
+            "value": 3.0,
+            "reason": "payloads extracted by CAPE"
+          },
+          {
+            "feature": "evade_antidebug_calls",
+            "impact": -0.4588,
+            "value": 2.0,
+            "reason": "advanced anti-debugging techniques"
+          },
+          {
+            "feature": "timestamp",
+            "value": 1744137249.0,
+            "shap_value": -5.94338846206665
+          },
+          {
+            "feature": "minor_linker_version",
+            "value": 40.0,
+            "shap_value": -1.4767708778381348
+          },
+          {
+            "feature": "image_base",
+            "value": 4194304.0,
+            "shap_value": 1.168581485748291
+          },
+          {
+            "feature": "characteristics",
+            "value": 258.0,
+            "shap_value": 1.04555082321167
+          },
+          {
+            "feature": "num_urls",
+            "value": 17.0,
+            "shap_value": -0.7308597564697266
+          }
+        ],
+        "evasion_signals": {
+          "evade_sleep_calls": 344,
+          "evade_sleep_total_ms": 0.0,
+          "evade_cpuid_calls": 0,
+          "evade_debugger_check": 6,
+          "evade_antidebug_calls": 2,
+          "evade_proc_enum": 18,
+          "evade_username_check": 0,
+          "evade_computername_check": 1,
+          "evade_vm_artifact_strings": 0,
+          "evade_lolbin_count": 0,
+          "evade_process_hollowing": 1,
+          "evade_injection_apis": 1360,
+          "evade_timing_apis": 0,
+          "evade_nop_sled": 29,
+          "evade_memory_protect": 427,
+          "evade_virtual_alloc": 1330,
+          "evade_score": 7
+        },
+        "suggestions": [
+          "Quarantine the file immediately and prevent execution.",
+          "Check for lateral movement if the file was already run.",
+          "Report hash to threat intelligence platform.",
+          "High evasion score \u2014 file actively tries to avoid detection. Treat as sophisticated threat."
+        ],
+        "verdict": "malware"
+      },
+      "result_json_path": "/home/cape/Malwise/src/results/scan_7ee420fc.json"
+    }
+  },
+  "eedc6189": {
+    "analysis_id": "eedc6189",
+    "status": "completed",
+    "detection_result": {
+      "final_prediction": "benign",
+      "confidence": 0.9724,
+      "static_confidence": 0.00023609620984643698,
+      "dynamic_confidence": 0.0458,
+      "evasion_probability": null,
+      "fused_probability": 0.0276,
+      "risk_level": "LOW",
+      "decision_source": "fusion",
+      "file_name": "eedc6189_2226_doskey.exe",
+      "file_size": 45056,
+      "analysis_timestamp": "2026-05-15T19:04:59.213955"
+    },
+    "static_analysis": {
+      "executed": true,
+      "probability": 0.00023609620984643698,
+      "prediction": "benign",
+      "confidence_zone": "confident_benign",
+      "top_features": [
+        {
+          "feature": "minor_linker_version",
+          "value": 38.0,
+          "shap_value": -2.9193973541259766
+        },
+        {
+          "feature": "characteristics",
+          "value": 34.0,
+          "shap_value": 1.2784225940704346
+        },
+        {
+          "feature": "image_base",
+          "value": 5368709120.0,
+          "shap_value": -1.2442721128463745
+        },
+        {
+          "feature": "timestamp",
+          "value": 4192620300.0,
+          "shap_value": -1.124711036682129
+        },
+        {
+          "feature": "major_os_version",
+          "value": 10.0,
+          "shap_value": -0.9188841581344604
+        }
+      ]
+    },
+    "dynamic_analysis": {
+      "executed": true,
+      "skipped": false,
+      "skip_reason": null,
+      "probability": 0.0458,
+      "prediction": "benign",
+      "top_features": [
+        {
+          "feature": "cat_filesystem",
+          "impact": -1.1567,
+          "value": 5.0,
+          "reason": "heavy filesystem access activity"
+        },
+        {
+          "feature": "evade_antidebug_calls",
+          "impact": -0.9977,
+          "value": 1.0,
+          "reason": "advanced anti-debugging techniques"
+        },
+        {
+          "feature": "cat_system",
+          "impact": -0.7818,
+          "value": 74.0,
+          "reason": "heavy system-level API usage"
+        },
+        {
+          "feature": "evade_sleep_calls",
+          "impact": -0.7778,
+          "value": 0.0,
+          "reason": "sleep calls \u2014 sandbox timeout evasion"
+        },
+        {
+          "feature": "evade_memory_protect",
+          "impact": 0.6918,
+          "value": 11.0,
+          "reason": "memory protection changes \u2014 shellcode staging"
+        }
+      ],
+      "evasion_signals": {
+        "evade_sleep_calls": 0,
+        "evade_sleep_total_ms": 0,
+        "evade_cpuid_calls": 0,
+        "evade_debugger_check": 0,
+        "evade_antidebug_calls": 1,
+        "evade_proc_enum": 0,
+        "evade_username_check": 0,
+        "evade_computername_check": 0,
+        "evade_vm_artifact_strings": 0,
+        "evade_lolbin_count": 0,
+        "evade_process_hollowing": 0,
+        "evade_injection_apis": 1,
+        "evade_timing_apis": 0,
+        "evade_nop_sled": 5,
+        "evade_memory_protect": 11,
+        "evade_virtual_alloc": 1,
+        "evade_score": 2
+      },
+      "mode": "dynamic",
+      "scan_time_ms": 204139
+    },
+    "evasion_analysis": {
+      "executed": true,
+      "probability": null,
+      "prediction": null,
+      "signals": {
+        "evade_sleep_calls": 0,
+        "evade_sleep_total_ms": 0,
+        "evade_cpuid_calls": 0,
+        "evade_debugger_check": 0,
+        "evade_antidebug_calls": 1,
+        "evade_proc_enum": 0,
+        "evade_username_check": 0,
+        "evade_computername_check": 0,
+        "evade_vm_artifact_strings": 0,
+        "evade_lolbin_count": 0,
+        "evade_process_hollowing": 0,
+        "evade_injection_apis": 1,
+        "evade_timing_apis": 0,
+        "evade_nop_sled": 5,
+        "evade_memory_protect": 11,
+        "evade_virtual_alloc": 1,
+        "evade_score": 2
+      },
+      "evade_score": 2
+    },
+    "unified_explanation": {
+      "prediction": "benign",
+      "confidence": 0.9724,
+      "summary": "File assessed as benign with 97.2% confidence. No significant malicious indicators found.",
+      "top_factors": [
+        {
+          "name": "cat_filesystem",
+          "value": 5.0,
+          "impact": null,
+          "reason": "heavy filesystem access activity"
+        },
+        {
+          "name": "evade_antidebug_calls",
+          "value": 1.0,
+          "impact": null,
+          "reason": "advanced anti-debugging techniques"
+        },
+        {
+          "name": "cat_system",
+          "value": 74.0,
+          "impact": null,
+          "reason": "heavy system-level API usage"
+        },
+        {
+          "name": "evade_sleep_calls",
+          "value": 0.0,
+          "impact": null,
+          "reason": "sleep calls \u2014 sandbox timeout evasion"
+        },
+        {
+          "name": "evade_memory_protect",
+          "value": 11.0,
+          "impact": null,
+          "reason": "memory protection changes \u2014 shellcode staging"
+        },
+        {
+          "name": "minor_linker_version",
+          "value": 38.0,
+          "impact": -2.9193973541259766,
+          "reason": null
+        },
+        {
+          "name": "characteristics",
+          "value": 34.0,
+          "impact": 1.2784225940704346,
+          "reason": null
+        },
+        {
+          "name": "image_base",
+          "value": 5368709120.0,
+          "impact": -1.2442721128463745,
+          "reason": null
+        },
+        {
+          "name": "timestamp",
+          "value": 4192620300.0,
+          "impact": -1.124711036682129,
+          "reason": null
+        },
+        {
+          "name": "major_os_version",
+          "value": 10.0,
+          "impact": -0.9188841581344604,
+          "reason": null
+        }
+      ],
+      "recommendations": [
+        "No immediate action required."
+      ],
+      "recommended_action": null,
+      "risk_assessment": {
+        "level": "LOW",
+        "score": 0.0276,
+        "fused_score": 0.0276,
+        "decision_source": "fusion",
+        "reason": "fusion(static=0.000 \u00d7 0.4 + dynamic=0.046 \u00d7 0.6) = 0.028"
+      },
+      "evasion_warning": false,
+      "evasion_warning_msg": null
+    },
+    "raw_result": {
+      "scan_id": "513429ba",
+      "timestamp": "2026-05-15T19:04:59.213955",
+      "file_metadata": {
+        "file_name": "eedc6189_2226_doskey.exe",
+        "file_path": "/home/cape/Malwise/temp_uploads/eedc6189_2226_doskey.exe",
+        "file_size": 45056,
+        "file_extension": ".exe"
+      },
+      "static_analysis": {
+        "executed": true,
+        "probability": 0.00023609620984643698,
+        "prediction": "benign",
+        "confidence_zone": "confident_benign",
+        "top_features": [
+          {
+            "feature": "minor_linker_version",
+            "value": 38.0,
+            "shap_value": -2.9193973541259766
+          },
+          {
+            "feature": "characteristics",
+            "value": 34.0,
+            "shap_value": 1.2784225940704346
+          },
+          {
+            "feature": "image_base",
+            "value": 5368709120.0,
+            "shap_value": -1.2442721128463745
+          },
+          {
+            "feature": "timestamp",
+            "value": 4192620300.0,
+            "shap_value": -1.124711036682129
+          },
+          {
+            "feature": "major_os_version",
+            "value": 10.0,
+            "shap_value": -0.9188841581344604
+          }
+        ]
+      },
+      "dynamic_analysis": {
+        "executed": true,
+        "skipped": false,
+        "skip_reason": null,
+        "probability": 0.0458,
+        "prediction": "benign",
+        "top_features": [
+          {
+            "feature": "cat_filesystem",
+            "impact": -1.1567,
+            "value": 5.0,
+            "reason": "heavy filesystem access activity"
+          },
+          {
+            "feature": "evade_antidebug_calls",
+            "impact": -0.9977,
+            "value": 1.0,
+            "reason": "advanced anti-debugging techniques"
+          },
+          {
+            "feature": "cat_system",
+            "impact": -0.7818,
+            "value": 74.0,
+            "reason": "heavy system-level API usage"
+          },
+          {
+            "feature": "evade_sleep_calls",
+            "impact": -0.7778,
+            "value": 0.0,
+            "reason": "sleep calls \u2014 sandbox timeout evasion"
+          },
+          {
+            "feature": "evade_memory_protect",
+            "impact": 0.6918,
+            "value": 11.0,
+            "reason": "memory protection changes \u2014 shellcode staging"
+          }
+        ],
+        "evasion_signals": {
+          "evade_sleep_calls": 0,
+          "evade_sleep_total_ms": 0,
+          "evade_cpuid_calls": 0,
+          "evade_debugger_check": 0,
+          "evade_antidebug_calls": 1,
+          "evade_proc_enum": 0,
+          "evade_username_check": 0,
+          "evade_computername_check": 0,
+          "evade_vm_artifact_strings": 0,
+          "evade_lolbin_count": 0,
+          "evade_process_hollowing": 0,
+          "evade_injection_apis": 1,
+          "evade_timing_apis": 0,
+          "evade_nop_sled": 5,
+          "evade_memory_protect": 11,
+          "evade_virtual_alloc": 1,
+          "evade_score": 2
+        },
+        "mode": "dynamic",
+        "scan_time_ms": 204139
+      },
+      "evasion_analysis": {
+        "executed": true,
+        "probability": null,
+        "prediction": null,
+        "signals": {
+          "evade_sleep_calls": 0,
+          "evade_sleep_total_ms": 0,
+          "evade_cpuid_calls": 0,
+          "evade_debugger_check": 0,
+          "evade_antidebug_calls": 1,
+          "evade_proc_enum": 0,
+          "evade_username_check": 0,
+          "evade_computername_check": 0,
+          "evade_vm_artifact_strings": 0,
+          "evade_lolbin_count": 0,
+          "evade_process_hollowing": 0,
+          "evade_injection_apis": 1,
+          "evade_timing_apis": 0,
+          "evade_nop_sled": 5,
+          "evade_memory_protect": 11,
+          "evade_virtual_alloc": 1,
+          "evade_score": 2
+        },
+        "evade_score": 2
+      },
+      "final_decision": {
+        "prediction": "benign",
+        "confidence": 0.9724,
+        "fusion_score": 0.0276,
+        "static_probability": 0.0002,
+        "dynamic_probability": 0.0458,
+        "decision_source": "fusion",
+        "reason": "fusion(static=0.000 \u00d7 0.4 + dynamic=0.046 \u00d7 0.6) = 0.028",
+        "risk_level": "LOW",
+        "risk_score": 0.0276,
+        "fused_probability": 0.0276,
+        "evasion_warning": false,
+        "evasion_warning_msg": null
+      },
+      "explainability": {
+        "summary": "File assessed as benign with 97.2% confidence. No significant malicious indicators found.",
+        "confidence": 0.9724,
+        "top_features": [
+          {
+            "feature": "cat_filesystem",
+            "impact": -1.1567,
+            "value": 5.0,
+            "reason": "heavy filesystem access activity"
+          },
+          {
+            "feature": "evade_antidebug_calls",
+            "impact": -0.9977,
+            "value": 1.0,
+            "reason": "advanced anti-debugging techniques"
+          },
+          {
+            "feature": "cat_system",
+            "impact": -0.7818,
+            "value": 74.0,
+            "reason": "heavy system-level API usage"
+          },
+          {
+            "feature": "evade_sleep_calls",
+            "impact": -0.7778,
+            "value": 0.0,
+            "reason": "sleep calls \u2014 sandbox timeout evasion"
+          },
+          {
+            "feature": "evade_memory_protect",
+            "impact": 0.6918,
+            "value": 11.0,
+            "reason": "memory protection changes \u2014 shellcode staging"
+          },
+          {
+            "feature": "minor_linker_version",
+            "value": 38.0,
+            "shap_value": -2.9193973541259766
+          },
+          {
+            "feature": "characteristics",
+            "value": 34.0,
+            "shap_value": 1.2784225940704346
+          },
+          {
+            "feature": "image_base",
+            "value": 5368709120.0,
+            "shap_value": -1.2442721128463745
+          },
+          {
+            "feature": "timestamp",
+            "value": 4192620300.0,
+            "shap_value": -1.124711036682129
+          },
+          {
+            "feature": "major_os_version",
+            "value": 10.0,
+            "shap_value": -0.9188841581344604
+          }
+        ],
+        "evasion_signals": {
+          "evade_sleep_calls": 0,
+          "evade_sleep_total_ms": 0,
+          "evade_cpuid_calls": 0,
+          "evade_debugger_check": 0,
+          "evade_antidebug_calls": 1,
+          "evade_proc_enum": 0,
+          "evade_username_check": 0,
+          "evade_computername_check": 0,
+          "evade_vm_artifact_strings": 0,
+          "evade_lolbin_count": 0,
+          "evade_process_hollowing": 0,
+          "evade_injection_apis": 1,
+          "evade_timing_apis": 0,
+          "evade_nop_sled": 5,
+          "evade_memory_protect": 11,
+          "evade_virtual_alloc": 1,
+          "evade_score": 2
+        },
+        "suggestions": [
+          "No immediate action required."
+        ],
+        "verdict": "benign"
+      },
+      "result_json_path": "/home/cape/Malwise/src/results/scan_513429ba.json"
+    }
+  }
+}

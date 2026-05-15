@@ -1,0 +1,21 @@
+{
+  "fusion_strategy": "weighted_soft_vote",
+  "models_fused": [
+    "dynamic",
+    "evasion"
+  ],
+  "static_note": "Static model used as first-pass filter in decision_engine.py",
+  "weights": {
+    "dynamic": 0.6,
+    "evasion": 0.4
+  },
+  "threshold": 0.5,
+  "model_paths": {
+    "dynamic_model": "/home/cape/Malwise/src/malwise/models/dynamic_model/dynamic_model.pkl",
+    "dynamic_scaler": "/home/cape/Malwise/src/malwise/models/dynamic_model/dynamic_scaler.pkl",
+    "dynamic_features": "/home/cape/Malwise/src/malwise/models/dynamic_model/dynamic_feature_columns.json",
+    "evasion_model": "/home/cape/Malwise/src/malwise/models/evasion_classifier/evasion_model.pkl",
+    "evasion_scaler": "/home/cape/Malwise/src/malwise/models/evasion_classifier/evasion_scaler.pkl",
+    "evasion_features": "/home/cape/Malwise/src/malwise/models/evasion_classifier/evasion_feature_columns.json"
+  }
+}
